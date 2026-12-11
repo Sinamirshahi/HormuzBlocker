@@ -122,6 +122,8 @@ After M5 (2026-12-11): `npm test` passes (78 unit tests and the Rust tests), `np
 
 After M6 (2026-12-11): `npm test` passes (92 unit tests and the Rust tests), `npm run test:e2e` 123 passed, 7 skipped (the timing test runs last, alone, in the Playwright project `timing`).
 
+After M7 (2026-12-11): `npm test` passes (102 unit tests and the Rust tests), `npm run test:e2e` 127 passed, 7 skipped.
+
 The move to Linux:
 - The vendored uBO files arrived with Windows line endings (CRLF), from a Windows git checkout. They were re-vendored at the same commit (`npm run vendor-ubo -- --commit 81f8231aa46a9147121b190c364fb644831f1c19`). The content is unchanged and no file has CRLF line endings now.
 - The cross-browser check on Linux matches Windows (`docs/VERIFIED.md`, "Linux re-check").
@@ -141,7 +143,8 @@ Next, in the build order of `docs/ROADMAP.md` (changed 2026-12-11 at the owner's
 7. ~~**M4d**~~ done 2026-12-11: subscribed lists, the budget planner, scriptlets from the user's filters and subscriptions as user scripts.
 8. ~~**M5**~~ done 2026-12-11: the per-site firewall (popup matrix, Firewall tab, uBO rules import, expiring rules).
 9. ~~**M6**~~ done 2026-12-11: the logger with three attribution tiers, the Analyzer and its cache, the URL tester, the traffic journal with the background observer, "Try this list".
-10. **M7** and **M8**.
+10. ~~**M7**~~ done 2026-12-11: the Breakage Doctor (popup "Doctor", side panel or window; bisection in at most 7 reloads for 32 suspects; the exception, a firewall noop or the scriptlet switch as the fix).
+11. **M8**.
 
 Open with the owner:
 - **First commit:** the git repository has none yet. Ask before committing.

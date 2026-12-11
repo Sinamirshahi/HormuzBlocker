@@ -1,0 +1,41 @@
+.doctor {
+  padding: 12px 14px;
+  max-width: 520px;
+}
+
+.doctor section {
+  margin: 12px 0;
+}
+
+.doctor .question {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.doctor .answers {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.doctor .url {
+  overflow-wrap: anywhere;
+}
+
+.doctor pre {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: 6px 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.doctor code {
+  overflow-wrap: anywhere;
+}
+
+.doctor footer {
+  margin-top: 16px;
+  display: flex;
+  gap: 8px;
+}

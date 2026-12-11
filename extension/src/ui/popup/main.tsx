@@ -6,6 +6,7 @@ import { num, t } from '../i18n.ts';
 import { SiteRules } from './siteRules.tsx';
 import { FirewallMatrix } from './firewall.tsx';
 import { openLogger } from '../openLogger.ts';
+import { openDoctor } from '../openDoctor.ts';
 import { entryForMode, MODES, modeOf, switchesFor, type Mode } from '../../shared/modes.ts';
 
 interface TabInfo {
@@ -135,6 +136,11 @@ function Popup() {
           <button type="button" class="link" data-testid="open-logger" onClick={() => void openLogger(tab?.id).then(() => window.close())}>
             {t('popupLogger')}
           </button>
+          {tab && site && (
+            <button type="button" class="link" data-testid="open-doctor" title={t('popupDoctorHelp')} onClick={() => void openDoctor(tab.id).then(() => window.close())}>
+              {t('popupDoctor')}
+            </button>
+          )}
           <button type="button" class="link" onClick={() => chrome.runtime.openOptionsPage()}>
             {t('popupDashboard')}
           </button>

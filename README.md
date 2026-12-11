@@ -17,13 +17,13 @@ A Manifest V3 ad and tracker blocker for Chromium-based browsers (Chrome, Edge, 
 - **Scriptlets in your own filters and subscribed lists** (`##+js(…)`, and exceptions to a list's scriptlets) need "Allow User Scripts" switched on for HormuzBlocker on the browser's extensions page.
 - **Firewall:** uBlock Origin's dynamic filtering. In the popup ("Firewall…"), block or allow types of requests and the hosts a page contacted, for all sites or this one; changes are temporary until you save them, and "Allow this site for 15 minutes" ends by itself. The dashboard's Firewall tab edits the rules as text and imports uBO's "My rules".
 - **Logger:** the popup's "Logger" shows every request of your tabs, what happened to it, and the filter, list and line or the rule responsible, labelled by how sure that answer is: "exact" (the browser named the rule; unpacked builds), "exact rule" (the browser's matched rules paired by time), or "predicted" (the filter text, checked by adblock-rust; shown next to an exact answer when the two disagree). Rows offer an exception, a block, or the URL tester.
+- **Breakage Doctor:** something on a page does not work? The popup's "Doctor" reloads the page a few times, asks each time whether it works, and finds the filter or rule behind it (seven reloads for 30 suspects). It then offers the exception for that site, and a report for the list's maintainers.
 - **Tools tab:** the URL tester (what would happen to one request, and which rule decides), the traffic journal (the last 5,000 requests, kept on this computer, off by default), and "Try this list", which checks a list against the journal before you use it.
 - **Show hidden:** the popup's "Show hidden" outlines everything the filters hide on the page and names each filter and its list; "Keep showing on this site" makes an exception, and your own rules can be deleted from there.
 - **Your own filters:** the dashboard's My filters tab takes filters in uBlock Origin's syntax (a uBO "My filters" export imports as it is) and shows for every line whether it is used and why not. The popup lists your rules for the current site, with on/off, delete and undo. Your filters take precedence over every list.
 - **Dashboard:** manages the lists, your filters and the sites.
 
-Not yet included:
-- The Breakage Doctor (see [docs/ROADMAP.md](docs/ROADMAP.md)).
+Not yet included: profiles and schedules, the privacy switches, configuration as text, and packaged releases (M8 in [docs/ROADMAP.md](docs/ROADMAP.md)).
 
 ## Install
 

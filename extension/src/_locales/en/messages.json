@@ -1092,5 +1092,122 @@
   },
   "tryHint_first_party_script": {
     "message": "the site's own script"
+  },
+  "popupDoctor": {
+    "message": "Doctor"
+  },
+  "popupDoctorHelp": {
+    "message": "Something on this page is broken? Find the rule that did it."
+  },
+  "docTitle": {
+    "message": "Breakage Doctor"
+  },
+  "docIntro": {
+    "message": "Something on this page does not work? The Doctor finds the filter or rule behind it. It reloads the page a few times and asks you each time whether the page works. Other tabs on this site may show ads while it runs."
+  },
+  "docStart": {
+    "message": "Start"
+  },
+  "docCollecting": {
+    "message": "Collecting what acts on the page…"
+  },
+  "docReloading": {
+    "message": "Reloading the page…"
+  },
+  "docFinishing": {
+    "message": "Putting everything back…"
+  },
+  "docApplyingFix": {
+    "message": "Adding the exception and reloading…"
+  },
+  "docQuestion": {
+    "message": "Does the page work now?"
+  },
+  "docAllOff": {
+    "message": "All blocking is off for this tab now."
+  },
+  "docNarrowing": {
+    "message": "$LEFT$ of $ALL$ suspects left.",
+    "placeholders": {
+      "left": {
+        "content": "$1"
+      },
+      "all": {
+        "content": "$2"
+      }
+    }
+  },
+  "docYes": {
+    "message": "Yes, it works"
+  },
+  "docNo": {
+    "message": "No, still broken"
+  },
+  "docReloads": {
+    "message": "Reloads so far: $N$",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "docFound": {
+    "message": "Found it. This filter broke the page:"
+  },
+  "docFoundScriptlets": {
+    "message": "Found it: the scriptlets for this site break the page."
+  },
+  "docFixFilters": {
+    "message": "This exception, for this site only, goes into My filters:"
+  },
+  "docFixFirewall": {
+    "message": "This firewall rule lets the lists decide on this site again:"
+  },
+  "docFixSite": {
+    "message": "Scriptlets are switched off on $HOST$.",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "docNoFix": {
+    "message": "This rule is one of the extension's own settings; change it where it was set."
+  },
+  "docApplyFix": {
+    "message": "Add it and reload"
+  },
+  "docFixed": {
+    "message": "Done. The page was reloaded with the exception."
+  },
+  "docReport": {
+    "message": "Copy a report for the list's maintainers"
+  },
+  "docReportCopied": {
+    "message": "Report copied"
+  },
+  "docNotUs": {
+    "message": "HormuzBlocker is not the cause: the page is still broken with all blocking off. Everything is back on."
+  },
+  "docUnclear": {
+    "message": "The Doctor could not narrow it down to one rule; perhaps two rules break the page together. Everything is back on. Turning blocking off for this site (popup) is the way around it."
+  },
+  "docCancel": {
+    "message": "Cancel"
+  },
+  "docCancelled": {
+    "message": "Cancelled. Everything is back on."
+  },
+  "docClose": {
+    "message": "Close"
+  },
+  "docNoTab": {
+    "message": "The tab is gone."
+  },
+  "docTabClosed": {
+    "message": "The tab was closed; the Doctor stopped."
+  },
+  "docNotAPage": {
+    "message": "The Doctor works on web pages only."
   }
 }

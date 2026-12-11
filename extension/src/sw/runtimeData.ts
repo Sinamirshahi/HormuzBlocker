@@ -3,7 +3,7 @@
 // it is empty after every browser start, so every run checks `cs:ready`.
 
 import { RUNTIME_COSMETIC_BYTES } from '../shared/budgets.ts';
-import { READY_KEY, recordsBytes, sessionRecords, type Part } from '../shared/runtimeCosmetic.ts';
+import { keyOf, READY_KEY, recordsBytes, sessionRecords, type Entry, type OffKind, type Part } from '../shared/runtimeCosmetic.ts';
 import { sha256Hex } from '../shared/userFilters.ts';
 import { stableJson } from './desired.ts';
 
@@ -20,7 +20,13 @@ export interface RefillResult {
  * source in the order given (bundled updates, then subscriptions); a list
  * source that does not fit is left out and named in `left`.
  */
-export async function refillRuntimeCosmetic(sources: { user: Record<string, Part>; lists?: [string, Record<string, unknown>][]; switches?: unknown }): Promise<RefillResult & { left: string[] }> {
+export async function refillRuntimeCosmetic(sources: {
+  user: Record<string, Part>;
+  lists?: [string, Record<string, unknown>][];
+  switches?: unknown;
+  /** The Breakage Doctor's probes per host (section 10): exceptions, and hiding switched off. */
+  doctor?: [string, { x?: Entry[]; off?: OffKind[] }][];
+}): Promise<RefillResult & { left: string[] }> {
   const records: Record<string, Record<string, unknown>> = sessionRecords(sources.user) as Record<string, Record<string, unknown>>;
   let bytes = recordsBytes(records);
   let overBudget = false;
@@ -41,6 +47,11 @@ export async function refillRuntimeCosmetic(sources: { user: Record<string, Part
       const rec = (records[`cs:${k}`] ??= {});
       ((rec['d'] ??= {}) as Record<string, unknown>)[id] = delta;
     }
+  }
+  for (const [host, d] of sources.doctor ?? []) {
+    const rec = (records[keyOf(host)] ??= {});
+    if (d.x) rec['x'] = [...((rec['x'] as Entry[] | undefined) ?? []), ...d.x];
+    if (d.off) rec['off'] = [...new Set([...((rec['off'] as OffKind[] | undefined) ?? []), ...d.off])];
   }
   if (sources.switches) records['cs:switches'] = sources.switches as Record<string, unknown>;
   const hash = await sha256Hex(stableJson(records));

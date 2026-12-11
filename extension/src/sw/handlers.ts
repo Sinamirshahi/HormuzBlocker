@@ -2,6 +2,7 @@
 
 import { getSettings, KEYS, migrate, RECONCILE_KEYS, removeTmpKeys, updateSettings } from '../shared/storage.ts';
 import { observerSettingsChanged } from './observer.ts';
+import { DOCTOR_PREFIX, doctorKey } from '../shared/doctor.ts';
 import { ensureRuntimeCosmetic, FIREWALL_ALARM, reconcile } from './reconciler.ts';
 import { pruneExpired } from '../shared/firewallStore.ts';
 import { readRecords } from './runtimeData.ts';
@@ -40,7 +41,8 @@ export function onStartup(): void {
 export function onStorageChanged(changes: Record<string, chrome.storage.StorageChange>, area: string): void {
   if (area !== 'local') return;
   if (KEYS.settings in changes) observerSettingsChanged(changes[KEYS.settings]!);
-  if (Object.keys(changes).some((k) => RECONCILE_KEYS.includes(k))) void reconcile('storage');
+  // The Breakage Doctor's probes (section 10) are applied by the reconciler too.
+  if (Object.keys(changes).some((k) => RECONCILE_KEYS.includes(k) || k.startsWith(DOCTOR_PREFIX))) void reconcile('storage');
 }
 
 /**
@@ -189,6 +191,8 @@ export function onCommand(command: string, tab?: chrome.tabs.Tab): void {
 /** A closed tab's session and its "Proceed" exceptions go with it. */
 export function onTabRemoved(tabId: number): void {
   void endSession(tabId);
+  // A Doctor run on the tab ends with it; the reconciler then lifts its probes.
+  void chrome.storage.local.remove(doctorKey(tabId));
   void (async () => {
     const cur = ((await chrome.storage.local.get(PROCEED_KEY))[PROCEED_KEY] as Proceed[] | undefined) ?? [];
     if (cur.some((p) => p.tabId === tabId)) {

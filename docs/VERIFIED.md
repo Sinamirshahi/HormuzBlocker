@@ -488,6 +488,16 @@ Tests: `extension/test/e2e/m6/`. Browser: Playwright's Chromium 159.
 - **A late stylesheet** (a bug from M3, seen once in four runs of an M4 test with the worker asleep): the cosmetic script's `hz:insertCSS` woke the worker, which answered after the tab had navigated to the next page, and `insertCSS` by tab and frame id put the old page's sheet into the new document. The worker now targets the sender's `documentId`; six runs of six passed after.
 - **A message key with a hyphen** (`tryHint_first-party-script`) makes Chromium refuse to load the whole extension, with no error in any worker; the extension simply does not appear. A unit test now checks the keys (`extension/test/unit/locales.test.ts`).
 
+## M7 findings (2026-12-11)
+
+Tests: `extension/test/e2e/m7/doctor.spec.ts`.
+
+- **What matches every page** in a build with the bundled lists: five uBO rules `*$permissions=…` (Permissions-Policy headers on documents, `core` rules 5323 to 5331), and generic scriptlets (the scriptlet content scripts cover every page). A Doctor run therefore starts with at least six suspects that have nothing to do with the page.
+- **`getMatchedRules({ tabId })` from the Start click** returns the rules of the tab's current page load and needs no quota (as M0 found for gestures).
+- **A session `allow` at 9000 with `tabIds`** lifts every kind of block for that tab only: rules from static rulesets, the user's dynamic rules, the firewall, and the modifyHeaders rules.
+- **Site switches do not cover the user's own hiding filters**; the Doctor's "all off" uses the runtime record's `off: ['all']`, which does.
+- **`tabs.reload(tabId, { bypassCache: true })`** from an extension page, then `tabs.onUpdated` with `status: 'complete'`: Playwright's page object follows the reload, so a test can read the page's state after each step.
+
 ## Testing notes for later milestones
 
 - URLs in the e2e suite carry a port (`http://ads.test:PORT/…`), so `||ads.test/path` never matches. Use `requestDomains` (or `||ads.test^`) plus a separate path filter.

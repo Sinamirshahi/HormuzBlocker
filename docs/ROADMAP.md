@@ -336,6 +336,8 @@ Acceptance:
 
 ## M7. Breakage Doctor
 
+**Status: done, 2026-12-11.** Tests: `extension/test/e2e/m7/doctor.spec.ts` (4) and `extension/test/unit/doctor.test.ts`. Network case: 30 matching rules (the user's filters plus the five Permissions-Policy header rules uBO applies to every page) and the scriptlet layer, which generic scriptlets put on every page: 31 suspects, found in 7 reloads. Cosmetic case: 14 suspects, 6 reloads. The design changed in three places, recorded in DESIGN.md section 10: probes go through the reconciler, cosmetic and scriptlet probes are per host, and the bisection runs over all suspects at once after step 1.
+
 Scope: section 10. (The picker and zapper moved to M4b.)
 
 Acceptance:

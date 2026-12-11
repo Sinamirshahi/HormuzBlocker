@@ -77,6 +77,7 @@ await esbuild.build({
     'ui/dashboard/main': 'src/ui/dashboard/main.tsx',
     'ui/strict/main': 'src/ui/strict/main.ts',
     'ui/logger/main': 'src/ui/logger/main.tsx',
+    'ui/doctor/main': 'src/ui/doctor/main.tsx',
     // The Analyzer's Web Worker (module worker; DESIGN.md section 9).
     'ui/logger/analyzer': 'src/ui/logger/analyzer.ts',
   },

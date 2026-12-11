@@ -8,6 +8,7 @@
 
 import { checkStaticBudget } from '../shared/budgets.ts';
 import { buildText } from '../shared/compiler.ts';
+import { DOCTOR_PREFIX, doctorCosmetic, doctorSessionRules, doctorSites, type DoctorState } from '../shared/doctor.ts';
 import { loadContentIndex } from '../shared/content.ts';
 import { DYNAMIC, inRange, SESSION, SYSTEM_RULES, type Range } from '../shared/ids.ts';
 import { defaultMode, PRESETS } from '../shared/modes.ts';
@@ -70,8 +71,29 @@ export function ensureRuntimeCosmetic(): Promise<void> {
   return csPending;
 }
 
+/**
+ * The Breakage Doctor's sessions (section 10), for tabs that still exist.
+ * A state left by a tab that is gone is removed here.
+ */
+async function doctorStates(): Promise<DoctorState[]> {
+  const keys = (await chrome.storage.local.getKeys()).filter((k) => k.startsWith(DOCTOR_PREFIX));
+  if (keys.length === 0) return [];
+  const got = await chrome.storage.local.get(keys);
+  const out: DoctorState[] = [];
+  const stale: string[] = [];
+  for (const k of keys) {
+    const s = got[k] as DoctorState | undefined;
+    if (s?.v === 1 && (await chrome.tabs.get(s.tabId).catch(() => undefined))) out.push(s);
+    else stale.push(k);
+  }
+  if (stale.length) await chrome.storage.local.remove(stale);
+  return out;
+}
+
 async function runOnce(reason: string): Promise<ReconcilerStatus> {
-  const [settings, sites, index, contentIndex] = await Promise.all([getSettings(), getSites(), loadRulesetIndex(), loadContentIndex()]);
+  const [settings, sites, index, contentIndex, doctors] = await Promise.all([getSettings(), getSites(), loadRulesetIndex(), loadContentIndex(), doctorStates()]);
+  // Content scripts and runtime data see the Doctor's probes as site switches (section 10); network rules do not.
+  const contentSites = doctorSites(sites, doctors);
   const wanted = desiredRulesets(settings, manifestRulesets());
   const siteRules = siteSwitchRules(sites);
   const blockade = blockadeRules(settings, chrome.runtime.id);
@@ -145,7 +167,8 @@ async function runOnce(reason: string): Promise<ReconcilerStatus> {
     const refill = await refillRuntimeCosmetic({
       user: userUnit.cs,
       lists: [...[...bundled].map(([id, u]) => [id, u.cs] as [string, Record<string, unknown>]), ...subs.map((u) => [`sub-${u.slot}`, u.cs] as [string, Record<string, unknown>])],
-      switches: switchesRecord(sites, settings),
+      switches: switchesRecord(contentSites, settings),
+      doctor: doctorCosmetic(doctors),
     });
     if (refill.overBudget) throw new Error('runtime cosmetic data over budget');
     await writeSubscriptionStatus(subStatus, subs.filter((u) => refill.left.includes(`sub-${u.slot}`)).map((u) => u.url));
@@ -165,13 +188,15 @@ async function runOnce(reason: string): Promise<ReconcilerStatus> {
     );
     const proceed = ((await chrome.storage.local.get(PROCEED_KEY))[PROCEED_KEY] as Proceed[] | undefined) ?? [];
     await replaceSessionOwner(SESSION.STRICT_PROCEED, proceedRules(proceed));
+    // The Breakage Doctor's network probes, per tab (section 10).
+    await replaceSessionOwner(SESSION.DOCTOR, doctorSessionRules(doctors));
 
     // Content scripts (cosmetic filtering, scriptlets). Scriptlets that are
     // not packaged (updated lists, the user's own, subscriptions, the user's
     // exceptions to a bundled list's) run as user scripts where "Allow User
     // Scripts" is on (D8, sections 19.2 and 21.4).
-    const omit = await applyScriptletSets(await scriptletSets(bundled, userUnit, subs, enabledNow, contentIndex), layerScope(sites, settings, 'scriptlets'));
-    const scripts = desiredContentScripts(contentIndex, enabledNow, sites, omit, settings);
+    const omit = await applyScriptletSets(await scriptletSets(bundled, userUnit, subs, enabledNow, contentIndex), layerScope(contentSites, settings, 'scriptlets'));
+    const scripts = desiredContentScripts(contentIndex, enabledNow, contentSites, omit, settings);
     await replaceContentScripts(scripts);
     contentScripts = scripts.length;
 
