@@ -184,7 +184,7 @@ export const KEYS = {
 } as const;
 
 /** Keys whose change means the browser state must be reconciled. */
-export const RECONCILE_KEYS: readonly string[] = [KEYS.settings, KEYS.sites, KEYS.userFilters, KEYS.listsState, KEYS.subscriptions, KEYS.subscriptionsState];
+export const RECONCILE_KEYS: readonly string[] = [KEYS.settings, KEYS.sites, KEYS.userFilters, KEYS.listsState, KEYS.subscriptions, KEYS.subscriptionsState, 'firewall.permanent', 'tmp.firewall'];
 
 /**
  * State that ends with the browser session lives in storage.local under this

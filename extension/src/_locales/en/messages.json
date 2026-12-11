@@ -613,5 +613,62 @@
   },
   "planUpdates": {
     "message": "List updates"
+  },
+  "tabFirewall": {
+    "message": "Firewall"
+  },
+  "fwAdvanced": {
+    "message": "Firewall…"
+  },
+  "fwGlobal": {
+    "message": "All sites"
+  },
+  "fwLocal": {
+    "message": "This site"
+  },
+  "fwAll": {
+    "message": "All requests"
+  },
+  "fw_block": {
+    "message": "block"
+  },
+  "fw_allow": {
+    "message": "allow"
+  },
+  "fw_noop": {
+    "message": "lists"
+  },
+  "fwAllow15": {
+    "message": "Allow this site for 15 minutes"
+  },
+  "fwSave": {
+    "message": "Save"
+  },
+  "fwRevert": {
+    "message": "Revert"
+  },
+  "fwIntro": {
+    "message": "Firewall rules, one per line, in uBlock Origin's syntax: site, destination, type, action (block, allow or noop). They take precedence over every filter list and your filters. Changes made in the popup are temporary until you save them."
+  },
+  "fwApplied": {
+    "message": "Applied."
+  },
+  "fwApplyFailed": {
+    "message": "The rules could not be applied: $1"
+  },
+  "fwSkipped": {
+    "message": "$1 lines were not rules this firewall can hold ($2)."
+  },
+  "fwImport": {
+    "message": "Import uBO rules…"
+  },
+  "fwImported": {
+    "message": "$1 rules added to the text ($2 lines skipped). Press Apply to keep them."
+  },
+  "fwTemporaryTitle": {
+    "message": "Temporary changes (until you save them or restart the browser)"
+  },
+  "fwExpires": {
+    "message": "until $1"
   }
 }

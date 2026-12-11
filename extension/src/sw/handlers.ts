@@ -1,7 +1,8 @@
 // Event handlers of the service worker. Registered by index.ts.
 
 import { getSettings, migrate, RECONCILE_KEYS, removeTmpKeys, updateSettings } from '../shared/storage.ts';
-import { ensureRuntimeCosmetic, reconcile } from './reconciler.ts';
+import { ensureRuntimeCosmetic, FIREWALL_ALARM, reconcile } from './reconciler.ts';
+import { pruneExpired } from '../shared/firewallStore.ts';
 import { readRecords } from './runtimeData.ts';
 import { firstRun } from './firstRun.ts';
 import { ALARM } from './lists/apply.ts';
@@ -188,6 +189,11 @@ export function onTabRemoved(tabId: number): void {
 
 /** The list-update alarm (DESIGN.md section 21.2). */
 export function onAlarm(alarm: chrome.alarms.Alarm): void {
+  if (alarm.name === FIREWALL_ALARM) {
+    // An expiring firewall rule ended (section 7); the storage change runs the reconciler.
+    void pruneExpired();
+    return;
+  }
   if (alarm.name !== ALARM) return;
   void (async () => {
     await runUpdate({ force: false }).catch(() => undefined);

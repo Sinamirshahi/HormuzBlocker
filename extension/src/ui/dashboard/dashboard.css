@@ -221,3 +221,16 @@ form.add {
   columns: 2;
   margin: 4px 0 10px;
 }
+
+/* Firewall tab (DESIGN.md section 7) */
+.fw-tab textarea {
+  width: 100%;
+  height: 18em;
+  font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.fw-tab .buttons {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0;
+}

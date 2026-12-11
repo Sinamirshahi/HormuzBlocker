@@ -33,6 +33,9 @@ import { loadCatalog } from './lists/catalog.ts';
 import { ensureBundledUnits } from './lists/compile.ts';
 import { PROCEED_KEY, proceedRules, strictRules, type Proceed } from './strict.ts';
 import { applyContextMenu } from './tools.ts';
+import { compileFirewall } from './firewall/compile.ts';
+import { getEffectiveFirewall } from '../shared/firewallStore.ts';
+import type { FwRule } from './firewall/model.ts';
 import { ensureUserUnit, recordUserFiltersError, type UserUnit } from './userfilters.ts';
 
 type Rule = chrome.declarativeNetRequest.Rule;
@@ -111,6 +114,11 @@ async function runOnce(reason: string): Promise<ReconcilerStatus> {
 
     // Dynamic rules, one owner at a time.
     await replaceOwner(DYNAMIC.SITE_SWITCHES, siteRules);
+
+    // The per-site firewall (section 7), and the alarm that ends its expiring rules.
+    const firewall = await getEffectiveFirewall();
+    await replaceOwner(DYNAMIC.FIREWALL, compileFirewall(firewall));
+    await applyFirewallAlarm(firewall);
 
     // The user's own filters (section 19.2). A failed compile keeps the
     // rules of the last good one and is reported.
@@ -239,6 +247,20 @@ async function scriptletSets(bundled: Map<string, BundledUnit>, user: UserUnit, 
   if (user.scriptlets.some((x) => !x.exception)) out.push({ id: 'user', trusted: true, scriptlets: user.scriptlets, replacesPackaged: false });
   for (const u of subs) if (u.scriptlets.some((x) => !x.exception)) out.push({ id: `sub-${u.slot}`, trusted: u.trusted, scriptlets: u.scriptlets, replacesPackaged: false });
   return out;
+}
+
+export const FIREWALL_ALARM = 'hz-firewall';
+
+/** An alarm at the earliest expiry of a firewall rule (section 7); none without one. */
+async function applyFirewallAlarm(rules: FwRule[]): Promise<void> {
+  const next = Math.min(...rules.map((r) => r.expiresAt ?? Infinity));
+  if (!Number.isFinite(next)) {
+    await chrome.alarms.clear(FIREWALL_ALARM);
+    return;
+  }
+  const cur = await chrome.alarms.get(FIREWALL_ALARM);
+  if (cur?.scheduledTime === next) return;
+  await chrome.alarms.create(FIREWALL_ALARM, { when: next });
 }
 
 /** Replaces one owner's session rules in a single update, if they differ. */

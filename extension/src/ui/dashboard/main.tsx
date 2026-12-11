@@ -8,11 +8,12 @@ import { DEFAULT_MODES, defaultMode, modeOf, switchesFor } from '../../shared/mo
 import { desiredRulesets } from '../../sw/desired.ts';
 import { num, t } from '../i18n.ts';
 import { MyFilters } from './filters.tsx';
+import { FirewallTab } from './firewall.tsx';
 import { Welcome } from './welcome.tsx';
 import { ListUpdates, needsAttention } from './updates.tsx';
 import { Subscriptions } from './subscriptions.tsx';
 
-type Tab = 'welcome' | 'lists' | 'filters' | 'sites' | 'about';
+type Tab = 'welcome' | 'lists' | 'filters' | 'firewall' | 'sites' | 'about';
 
 function useStorageVersion(): number {
   const [v, setV] = useState(0);
@@ -293,7 +294,7 @@ function BlockadeBanner({ version }: { version: number }) {
 
 function Dashboard() {
   const initial = (location.hash.slice(1) as Tab) || 'lists';
-  const [tab, setTab] = useState<Tab>(['welcome', 'lists', 'filters', 'sites', 'about'].includes(initial) ? initial : 'lists');
+  const [tab, setTab] = useState<Tab>(['welcome', 'lists', 'filters', 'firewall', 'sites', 'about'].includes(initial) ? initial : 'lists');
   const [index, setIndex] = useState<RulesetIndex>({ rulesets: [] });
   const [status, setStatus] = useState<ReconcilerStatus | undefined>();
   const [attention, setAttention] = useState(false);
@@ -311,6 +312,7 @@ function Dashboard() {
   const tabs: [Tab, string][] = [
     ['lists', attention ? `${t('tabLists')} •` : t('tabLists')],
     ['filters', t('tabFilters')],
+    ['firewall', t('tabFirewall')],
     ['sites', t('tabSites')],
     ['about', t('tabAbout')],
   ];
@@ -331,6 +333,7 @@ function Dashboard() {
       {tab === 'welcome' && <Welcome index={index} onDone={() => setTab('lists')} />}
       {tab === 'lists' && <Lists index={index} status={status} version={version} />}
       {tab === 'filters' && <MyFilters version={version} />}
+      {tab === 'firewall' && <FirewallTab version={version} />}
       {tab === 'sites' && <SitesTab version={version} />}
       {tab === 'about' && <About index={index} />}
     </div>

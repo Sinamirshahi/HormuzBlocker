@@ -146,3 +146,52 @@ button.reload {
   display: flex;
   justify-content: space-between;
 }
+
+/* Firewall matrix (DESIGN.md sections 7 and 14) */
+.firewall table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 6px;
+  font-size: 0.9em;
+}
+
+.firewall th {
+  text-align: left;
+  font-weight: normal;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 140px;
+  white-space: nowrap;
+}
+
+.firewall tr.host th {
+  color: var(--muted);
+}
+
+.firewall .cell {
+  width: 100%;
+  min-height: 20px;
+  padding: 1px 4px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: inherit;
+}
+
+.firewall .cell.block {
+  background: rgba(217, 45, 32, 0.25);
+}
+
+.firewall .cell.allow {
+  background: rgba(3, 152, 85, 0.25);
+}
+
+.firewall .cell.noop {
+  background: rgba(127, 127, 127, 0.2);
+}
+
+.firewall .buttons {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+  flex-wrap: wrap;
+}

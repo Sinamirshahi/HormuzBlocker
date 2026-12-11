@@ -307,6 +307,8 @@ Acceptance:
 
 ## M5. Firewall
 
+**Status: done, 2026-12-11,** with one criterion finished in M6: the matrix shows the hosts a page contacted from resource timing and element URLs; the background observer, which M6 adds with the logger, is to feed it too. Tests: `extension/test/unit/firewall.test.ts` (the 10,000-case property test, uBO import, inline-script) and `extension/test/e2e/m5/firewall.spec.ts` (4). The design changed in one place: the temporary set is a full copy, as uBO keeps it (DESIGN.md section 7).
+
 Scope: rule model and text syntax, `reference.ts` (`decide`), compiler with carve-outs, temporary and permanent sets, expiring rules, popup matrix, dashboard rule editor, import of uBO "My rules". Section 7.
 
 Acceptance:

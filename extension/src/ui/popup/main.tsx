@@ -4,6 +4,7 @@ import { siteKeyForUrl } from '../../shared/hostname.ts';
 import { getSettings, getSites, getStatus, KEYS, setSite, updateSettings, type ReconcilerStatus } from '../../shared/storage.ts';
 import { num, t } from '../i18n.ts';
 import { SiteRules } from './siteRules.tsx';
+import { FirewallMatrix } from './firewall.tsx';
 import { entryForMode, MODES, modeOf, switchesFor, type Mode } from '../../shared/modes.ts';
 
 interface TabInfo {
@@ -43,6 +44,7 @@ function Popup() {
   const [count, setCount] = useState<number | undefined>();
   const [status, setStatusState] = useState<ReconcilerStatus | undefined>();
   const [mode, setMode] = useState<Mode | undefined>();
+  const [advanced, setAdvanced] = useState(false);
 
   useEffect(() => {
     void (async () => {
@@ -197,6 +199,14 @@ function Popup() {
         </p>
       )}
       {tab?.url && site && <SiteRules host={new URL(tab.url).hostname} apply={apply} busy={applying} />}
+      {tab?.url && site && (
+        <>
+          <button type="button" class="link" data-testid="fw-advanced" aria-expanded={advanced} onClick={() => setAdvanced(!advanced)}>
+            {t('fwAdvanced')}
+          </button>
+          {advanced && <FirewallMatrix tabId={tab.id} pageHost={new URL(tab.url).hostname} apply={apply} busy={applying} />}
+        </>
+      )}
       {changed && !applying && tab && site && (
         <button type="button" class="reload" data-testid="reload" onClick={() => void chrome.tabs.reload(tab.id).then(() => window.close())}>
           {t('popupReload')}
