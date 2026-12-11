@@ -4,7 +4,7 @@
 
 A Manifest V3 ad and tracker blocker for Chromium-based browsers (Chrome, Edge, Brave). It compiles the filter lists uBlock Origin uses into the browser's own blocking rules and content scripts, so blocking keeps working with the extension's background worker asleep.
 
-**Status: version 0.1.0 (milestones M0 to M2, M3 part 1, and Full Blockade).** What works:
+**Status: version 0.1.0, every milestone of [docs/ROADMAP.md](docs/ROADMAP.md) built (M0 to M8).** What it does:
 - **Network blocking** with uBlock filters, EasyList, EasyPrivacy and Peter Lowe's list. Optional: AdGuard URL Tracking, 27 regional lists (the ones for your browser's languages are switched on at install), cookie notices and other annoyances.
 - **YouTube ads.** Video ads and feed ad cards are blocked the way uBlock Origin and uBO Lite do it. Scriptlets remove the ads from the player's data before YouTube reads it, because the ads come from the same servers as the videos, and cosmetic filters hide the ad slots.
 - **Site-specific hiding** of leftover ad boxes (cosmetic filtering), including uBO's procedural filters.
@@ -21,13 +21,20 @@ A Manifest V3 ad and tracker blocker for Chromium-based browsers (Chrome, Edge, 
 - **Tools tab:** the URL tester (what would happen to one request, and which rule decides), the traffic journal (the last 5,000 requests, kept on this computer, off by default), and "Try this list", which checks a list against the journal before you use it.
 - **Show hidden:** the popup's "Show hidden" outlines everything the filters hide on the page and names each filter and its list; "Keep showing on this site" makes an exception, and your own rules can be deleted from there.
 - **Your own filters:** the dashboard's My filters tab takes filters in uBlock Origin's syntax (a uBO "My filters" export imports as it is) and shows for every line whether it is used and why not. The popup lists your rules for the current site, with on/off, delete and undo. Your filters take precedence over every list.
-- **Dashboard:** manages the lists, your filters and the sites.
-
-Not yet included: profiles and schedules, the privacy switches, configuration as text, and packaged releases (M8 in [docs/ROADMAP.md](docs/ROADMAP.md)).
+- **Privacy switches** (dashboard, Privacy tab): remove tracking parameters (utm_source, fbclid, gclid and others) from page addresses; send Global Privacy Control (the `Sec-GPC` header and `navigator.globalPrivacyControl`); block pings and security-policy reports.
+- **Pause on this tab** (popup): nothing is blocked or hidden in that tab until you resume it or close it.
+- **Profiles and schedules** (Profiles tab): save the lists, the default mode, the privacy switches and your firewall rules for all sites as a profile ("Focus", "Relaxed"), switch between them, and let a schedule switch them on set days and times, also with no window of the extension open.
+- **Backup** (Backup tab): your whole configuration as one file, and import of it or of a uBlock Origin backup (its My filters, My rules and trusted sites). You see what would change before anything is written.
+- **For administrators:** lists, trusted sites and privacy switches can be set and locked by policy (`storage.managed`; schema in `extension/managed_schema.json`).
+- **Dashboard:** manages all of the above.
 
 ## Install
 
 The extension is not in any web store, so each browser loads it as an unpacked folder.
+
+### From a release archive
+
+`release/hormuzblocker-<version>.zip` (made with `npm run release`) holds the extension with the lists that may be passed on. Unzip it into a folder of its own, one folder per browser, and load that folder as in step 2 below.
 
 ### 1. Build it
 
@@ -69,7 +76,12 @@ If you were already on YouTube, reload the tab once after installing.
 - **Dashboard** (popup → Dashboard, or the extension's Options):
   - **Lists:** list updates (automatic on or off, **Update now**, what each list's update changed, **Use the bundled version**), and enable or disable filter lists. The bars show how much of the browser's rule budget they use.
   - **My filters:** your own filters, with a status for every line.
-  - **Sites:** the sites where blocking is off.
+  - **Firewall:** your firewall rules as text, and import of uBO's "My rules".
+  - **Sites:** the default mode, strict blocking, and the sites where blocking is off.
+  - **Privacy:** the privacy switches.
+  - **Profiles:** profiles and their schedules.
+  - **Tools:** the logger, the traffic journal, the URL tester and "Try this list".
+  - **Backup:** export and import of your configuration, and of a uBlock Origin backup.
   - **About:** versions, licences and list credits.
 
 ## Update the filter lists

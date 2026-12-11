@@ -39,18 +39,19 @@ test('the Analyzer snapshot is cached: the second open is at least five times fa
     await logger.close();
     return r;
   };
-  // Three of each; the medians, so a busy machine does not decide it.
+  // Five of each, compared by their minimums: other load on the machine only adds time, so the
+  // fastest run is the best measure of what each path itself costs.
   const firsts = [];
   const seconds = [];
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 5; i++) {
     firsts.push(await open(true));
     seconds.push(await open(false));
   }
-  const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[1]!;
+  const fastest = (xs: number[]) => Math.min(...xs);
   console.log(
     `[m6] analyzer ready, ms from the logger's first script: built ${firsts.map((x) => x.ms)}, cached ${seconds.map((x) => x.ms)}; from navigation: built ${firsts.map((x) => x.readyMs)}, cached ${seconds.map((x) => x.readyMs)}`,
   );
   expect(firsts.every((x) => x.cached === 'false')).toBe(true);
   expect(seconds.every((x) => x.cached === 'true')).toBe(true);
-  expect(median(firsts.map((x) => x.ms)) / median(seconds.map((x) => x.ms))).toBeGreaterThanOrEqual(5);
+  expect(fastest(firsts.map((x) => x.ms)) / fastest(seconds.map((x) => x.ms))).toBeGreaterThanOrEqual(5);
 });

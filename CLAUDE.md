@@ -71,6 +71,9 @@ Environment variables are shown in bash syntax (PowerShell: `$env:NAME='value'; 
 | Fresh lists, rebuilt release folders, in one go | `npm run update-lists` |
 | Production build → `dist/` (builds the WASM module first) | `npm run build` |
 | Load-ready folders, one per browser → `release/chrome`, `release/edge`, `release/brave` | `npm run package` |
+| Release archive with the distributable lists → `release/hormuzblocker-<version>.zip` (leaves `rulesets/` and `dist/` alone) | `npm run release` (`-- --personal` for every list) |
+| Load the release archive in every installed browser and check it blocks | `node scripts/m8/check-release.mjs` (`HZ_BROWSER=<path>` adds a browser) |
+| Run e2e tests in another Chromium build (e.g. Chrome for Testing 145) | `HZ_BROWSER=<path> npx playwright test smoke m2 --project=e2e` |
 | Test build with probes → `dist-test/` | `npm run build:test` |
 | Type-check | `npm run typecheck` |
 | Rust tests (release: the differential test takes about 2 minutes) | `npm run test:rust` |
@@ -124,13 +127,15 @@ After M6 (2026-12-11): `npm test` passes (92 unit tests and the Rust tests), `np
 
 After M7 (2026-12-11): `npm test` passes (102 unit tests and the Rust tests), `npm run test:e2e` 127 passed, 7 skipped.
 
+After M8 (2026-12-11): `npm test` passes (113 unit tests and the Rust tests), `npm run test:e2e` 134 passed, 7 skipped.
+
 The move to Linux:
 - The vendored uBO files arrived with Windows line endings (CRLF), from a Windows git checkout. They were re-vendored at the same commit (`npm run vendor-ubo -- --commit 81f8231aa46a9147121b190c364fb644831f1c19`). The content is unchanged and no file has CRLF line endings now.
 - The cross-browser check on Linux matches Windows (`docs/VERIFIED.md`, "Linux re-check").
 
-Design v1.5 (2026-12-11, written by Claude Fable, **not implemented yet**): the user's own filters and the page tools, DESIGN.md section 19 (right-click "Block element…", picker, zapper, reveal, the popup's list of the site's rules with undo), the rule that content scripts are untrusted (19.1), and more bundled lists with a first-run selection (section 20). The top slider preset was renamed from "Full" to "Complete". The browser facts under it were probed (`scripts/m4/platform-probe.mjs`, results in VERIFIED.md); the milestones turn them into tests.
+Design v1.5 (2026-12-11, written by Claude Fable; built in M4, M4b, M4c and Lists): the user's own filters and the page tools, DESIGN.md section 19 (right-click "Block element…", picker, zapper, reveal, the popup's list of the site's rules with undo), the rule that content scripts are untrusted (19.1), and more bundled lists with a first-run selection (section 20). The top slider preset was renamed from "Full" to "Complete". The browser facts under it were probed (`scripts/m4/platform-probe.mjs`, results in VERIFIED.md); the milestones turn them into tests.
 
-Design v1.6 (2026-12-11, Claude Opus, **not implemented yet**): list updates in the browser, automatic and on request, as a delta on top of the bundled rulesets (DESIGN.md section 21; probe `scripts/m4/update-probe.mjs`; measurements in VERIFIED.md). Found on the way: the build did not follow `!#include`, so the bundled uBlock filters missed about 32,600 lines, most of uBO's site fixes among them. Fixed the same day (`extension/src/shared/listText.ts`, used by `fetch-lists`): core now has 20,859 rules and 10,319 scriptlet filters (before: 18,001 and 3,177).
+Design v1.6 (2026-12-11, Claude Opus; built in M4u): list updates in the browser, automatic and on request, as a delta on top of the bundled rulesets (DESIGN.md section 21; probe `scripts/m4/update-probe.mjs`; measurements in VERIFIED.md). Found on the way: the build did not follow `!#include`, so the bundled uBlock filters missed about 32,600 lines, most of uBO's site fixes among them. Fixed the same day (`extension/src/shared/listText.ts`, used by `fetch-lists`): core now has 20,859 rules and 10,319 scriptlet filters (before: 18,001 and 3,177).
 
 Next, in the build order of `docs/ROADMAP.md` (changed 2026-12-11 at the owner's request):
 0. ~~Follow `!#include`~~ done 2026-12-11.
@@ -144,7 +149,9 @@ Next, in the build order of `docs/ROADMAP.md` (changed 2026-12-11 at the owner's
 8. ~~**M5**~~ done 2026-12-11: the per-site firewall (popup matrix, Firewall tab, uBO rules import, expiring rules).
 9. ~~**M6**~~ done 2026-12-11: the logger with three attribution tiers, the Analyzer and its cache, the URL tester, the traffic journal with the background observer, "Try this list".
 10. ~~**M7**~~ done 2026-12-11: the Breakage Doctor (popup "Doctor", side panel or window; bisection in at most 7 reloads for 32 suspects; the exception, a firewall noop or the scriptlet switch as the fix).
-11. **M8**.
+11. ~~**M8**~~ built 2026-12-11: privacy switches, pause on a tab, profiles and schedules, configuration as text and uBO backup import, managed settings, the release zip. Not checked: the smoke run on Chromium 145 (needs a Chrome for Testing 145 binary, see ROADMAP M8), Edge (not installed).
+
+Every milestone of the roadmap is built.
 
 Open with the owner:
 - **First commit:** the git repository has none yet. Ask before committing.

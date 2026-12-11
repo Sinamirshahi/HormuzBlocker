@@ -20,16 +20,18 @@ import { gzipSync } from 'node:zlib';
 import { collectRegexes, validateRegexes } from './validate-regex.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
-const OUT = path.join(ROOT, 'rulesets');
 const CACHE = path.join(ROOT, 'lists', 'cache');
 const RESOURCES = path.join(ROOT, 'extension', 'src', 'war', 'resources.json');
-const REJECTS = path.join(OUT, 'regex-rejects.json');
 const CORE_MAX_RULES = 28_000;
 const DEFAULT_REGEX_MAX = 1_000;
 
 // --check: validate the catalog and print the rulesets and lists a build would
 // contain, without compiling anything. HZ_CATALOG names another catalog file (tests).
-const { values } = parseArgs({ options: { distributable: { type: 'boolean', default: false }, check: { type: 'boolean', default: false } } });
+const { values } = parseArgs({ options: { distributable: { type: 'boolean', default: false }, check: { type: 'boolean', default: false }, out: { type: 'string' } } });
+// --out: another folder than rulesets/ (the release script builds the distributable rulesets apart).
+const OUT = values.out ? path.resolve(values.out) : path.join(ROOT, 'rulesets');
+// Chromium's verdicts on regexes, kept between builds; a separate --out shares rulesets/'s.
+const REJECTS = path.join(ROOT, 'rulesets', 'regex-rejects.json');
 
 const catalog = JSON.parse(await readFile(process.env.HZ_CATALOG ?? path.join(ROOT, 'lists', 'catalog.json'), 'utf8'));
 const listsById = new Map(catalog.lists.map((l) => [l.id, l]));
@@ -93,6 +95,7 @@ const known = JSON.parse(await readFile(REJECTS, 'utf8').catch(() => '{}'));
 const rejected = await validateRegexes(await collectRegexes(dnrFiles));
 if (Object.keys(rejected).length > 0) {
   console.log(`build-rulesets: Chromium rejected ${Object.keys(rejected).length} regex(es); recompiling without them`);
+  await mkdir(path.dirname(REJECTS), { recursive: true });
   await writeFile(REJECTS, JSON.stringify({ ...known, ...rejected }, null, 2) + '\n');
   compileAll();
   const again = await validateRegexes(await collectRegexes(dnrFiles));
@@ -154,7 +157,7 @@ const index = {
   }),
 };
 await writeFile(path.join(OUT, 'index.json'), JSON.stringify(index, null, 2) + '\n');
-console.log(`build-rulesets: ${index.rulesets.length} rulesets, ${defaultRegex} regex rules in default-enabled rulesets -> rulesets/index.json`);
+console.log(`build-rulesets: ${index.rulesets.length} rulesets, ${defaultRegex} regex rules in default-enabled rulesets -> ${path.relative(ROOT, path.join(OUT, 'index.json'))}`);
 
 function fail(msg) {
   console.error(`build-rulesets: ${msg}`);

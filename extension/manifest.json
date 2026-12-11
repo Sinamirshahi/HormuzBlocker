@@ -81,5 +81,8 @@
     "tool-reveal": {
       "description": "__MSG_cmdReveal__"
     }
+  },
+  "storage": {
+    "managed_schema": "managed_schema.json"
   }
 }

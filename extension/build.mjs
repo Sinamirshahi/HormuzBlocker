@@ -25,7 +25,6 @@ const EXT = import.meta.dirname;
 const ROOT = path.resolve(EXT, '..');
 const FIXTURES = path.join(EXT, 'test', 'fixtures');
 const WASM = path.join(EXT, 'generated', 'wasm');
-const RULESETS = path.join(ROOT, 'rulesets');
 const VENDOR_UBO = path.join(EXT, 'vendor', 'ubo');
 const TEST_RULESETS_OUT = path.join(EXT, 'generated', 'test-rulesets');
 
@@ -43,11 +42,14 @@ const { values } = parseArgs({
   options: {
     profile: { type: 'string', default: 'prod' },
     outdir: { type: 'string' },
+    // The compiled rulesets to package (default rulesets/; the release script passes its distributable ones).
+    rulesets: { type: 'string' },
   },
 });
 const profile = values.profile;
 if (profile !== 'prod' && profile !== 'test') throw new Error(`unknown profile: ${profile}`);
 const isTest = profile === 'test';
+const RULESETS = path.resolve(ROOT, values.rulesets ?? 'rulesets');
 const outdir = path.resolve(ROOT, values.outdir ?? (isTest ? 'dist-test' : 'dist'));
 
 await rm(outdir, { recursive: true, force: true });
@@ -92,6 +94,7 @@ await esbuild.build({
     'content/cosmetic': 'src/content/cosmetic.ts',
     'content/tools': 'src/content/tools/index.ts',
     'ui/logger/boot': 'src/ui/logger/boot.ts',
+    'content/gpc': 'src/content/gpc.ts',
     ...(isTest ? { 'test/content-probe': 'test/fixtures/content-probe.ts' } : {}),
   },
 });
@@ -99,6 +102,8 @@ await esbuild.build({
 // Static files.
 await copyFiltered(path.join(EXT, 'src', 'ui'), path.join(outdir, 'ui'), (f) => /\.(html|css|svg|png)$/.test(f));
 await cp(path.join(EXT, 'src', '_locales'), path.join(outdir, '_locales'), { recursive: true });
+// What an administrator may set through policy (storage.managed, DESIGN.md section 11).
+await cp(path.join(EXT, 'managed_schema.json'), path.join(outdir, 'managed_schema.json'));
 await cp(path.join(EXT, 'src', 'icons'), path.join(outdir, 'icons'), { recursive: true });
 if (existsSync(path.join(EXT, 'src', 'war'))) {
   await cp(path.join(EXT, 'src', 'war'), path.join(outdir, 'war'), { recursive: true, filter: (src) => !src.endsWith('resources.json') });

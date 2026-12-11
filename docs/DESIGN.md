@@ -325,10 +325,13 @@ All of this lives in `shared/priorities.ts`, `shared/ids.ts` and `shared/budgets
 | 15 | strict blocking: list hosts (section 8) | Above list blocks, so a blocked navigation shows the warning page; below list exceptions. |
 | 115 | strict blocking: the user's own hosts | The same step for user filters. |
 | 117 | "Open it this time" on the warning page (session) | Above both strict steps, for one host in one tab. |
+| 25 | privacy switch: tracking parameters (section 11) | The list modifier band, for the same reason: the rules require the parameter, so after the redirect the request is matched again. |
 | 4000 | Full Blockade (section 11) | Above every filter and the firewall, so no exception can let a non-text request through. Below trusted sites and per-tab overrides, which stay exempt. |
+| 4100 | privacy switch: pings and CSP reports (section 11) | Above every filter and the firewall; below trusted sites. |
 | 4500 | the extension's own list downloads (`LIST_FETCH`, section 21.2) | Above every filter and the firewall, so no rule can stop the extension from updating its lists. Its condition (initiator: the extension) keeps it away from web pages. |
 | 5000 | site switched off ("trusted site") | |
-| 9000 | per-tab overrides, Doctor probes (session rules) | |
+| 8000 | privacy switch: the `Sec-GPC` header (section 11) | A `modifyHeaders` rule is switched off by an `allow` at the same or a higher priority: above trusted sites, so GPC is sent there too; below per-tab overrides. |
+| 9000 | per-tab overrides ("Pause on this tab"), Doctor probes (session rules) | |
 
 ### Dynamic rule ids
 
@@ -608,6 +611,18 @@ All Doctor state is in `storage.local` under `tmp.doctor:<tabId>` (section 19.1)
 - **Config as text.** Export and import one JSON file (`version`, settings, sites, firewall rules as text lines, user filters as text, subscriptions, profiles). Import validates everything and shows a diff before applying. Also: import of a uBO backup's "My filters" and "My rules".
 - **Managed settings.** A `storage.managed` schema so an administrator can preset or lock lists and switches.
 
+**As built (M8).**
+- **Privacy switches** (`settings.privacy`, Privacy tab; `sw/privacy.ts`): system rules in `SYSTEM_RULES.PRIVACY`. Tracking parameters: 25 literal names (utm_*, fbclid, gclid, msclkid and other click ids), two rules each in the removeparam encoding of section 5 (`?name=` and `&name=`, case-sensitive), on `main_frame` and `sub_frame`, priority 25. GPC: one `modifyHeaders` rule setting `Sec-GPC: 1` on every request type, the main frame included (a rule without `resourceTypes` leaves it out), priority 8000; and `hz-gpc`, a MAIN-world content script at `document_start` in every frame that defines `Navigator.prototype.globalPrivacyControl`, registered everywhere, trusted sites included, since it blocks nothing. Pings: one `block` for `ping` and `csp_report` at 4100 (`navigator.sendBeacon` is a `ping` too).
+- **Pause on this tab** (popup; `sw/pause.ts`): tab ids under `tmp.tabs.paused`; the reconciler gives each a session `allow` for every type at 9000 (`SESSION.TAB_OVERRIDES`), and the stylesheet handler inserts no hiding for a paused tab. The tab's id leaves the list when the tab closes. Packaged scriptlets still run (the tooltip says so).
+- **Timed rules**: built for the firewall (M5, "Allow this site for 15 minutes"); site switches have no `expiresAt` yet.
+- **Profiles** (`profiles`, Profiles tab; `shared/profiles.ts`): `{ id, name, enabledRulesets?, mode?, privacy?, firewall: string[] }`, the firewall as text lines of the `*`-scope rules. "Save the current settings as a profile" takes a snapshot; activating writes the settings fields (an absent one is removed, so a profile without lists means the defaults), replaces the permanent `*`-scope firewall rules, drops the temporary set, and records `settings.activeProfile`.
+- **Schedules** (`schedules`: `{ items: [{ id, profile, days, from, to }], otherwise? }`): a window on the given weekdays between two local times ("HH:MM" or "HH:MM:SS"; a window past midnight belongs to the day it starts on). The profile wanted is the first open window's, else `otherwise`. The reconciler keeps the alarm `hz-schedule` at the next window boundary; the alarm, the browser start and a change of the schedules run `runSchedule()`, which activates the wanted profile if it is not the active one. A profile activated by hand stays until the next boundary.
+- **Config as text** (Backup tab; `shared/configText.ts`): `{ format: "hormuzblocker-config", version: 1, settings, sites, firewall: lines, userFilters: text, subscriptions: [{ url, enabled, trusted }], profiles, schedules }`. Import checks every field (unknown settings, bad hosts, rules, URLs, schedules naming missing profiles are left out and listed), shows the changes per section, and on "Apply" replaces every section in one write under the configuration lock; subscriptions get slots in file order, and their texts are fetched afterwards. A file from a newer version is refused.
+- **uBO backup**: recognised by its keys (`userFilters`, `dynamicFilteringString`, `selectedFilterLists`). Its filters are appended to the user's under a comment line, its rules replace the user's for the same cells (switch lines and `behind-the-scene` rules are listed as left out), and its `whitelist` entries that are hostnames become trusted sites.
+- **The desired-state hash** now also covers the privacy rules, the compiled firewall and the content-script registrations, so it compares the whole applied state (the export-import test compares it across two profiles).
+- **Managed settings** (`shared/managed.ts`, `extension/managed_schema.json`): `enabledRulesets` (set and locked), `trustedSites`, `privacy` (each given switch locked). The reconciler lays them over the user's settings and sites; the Lists and Privacy tabs show the lock. A change of policy (`storage.onChanged`, area `managed`) runs the reconciler. Not tested in a browser: setting a policy needs administrator rights.
+- **Release** (`npm run release`, `scripts/release.mjs`, `scripts/zip.mjs`): builds the distributable rulesets into `release/.work/` (so the personal `rulesets/` and `dist/` stay as they are), builds the extension from them, and writes `release/hormuzblocker-<version>.zip` with a `.sha256`; entries are sorted and dated alike, so the same build gives the same archive. `-- --personal` keeps every list. `scripts/m8/check-release.mjs` loads the archive in each installed browser.
+
 ## 12. Service worker and reconciler
 
 Rules the worker code must follow:
@@ -666,6 +681,7 @@ Fetched and scheduled like the bundled lists (section 21.2). An update stores th
 | | `lists.fetch`, `lists.state` | download metadata per URL; update state per bundled ruleset (21.5) |
 | | `profiles`, `schedules` | |
 | | `reconciler` | last applied hash, last error, budget usage |
+| | `profiles`, `schedules` (as built in M8, section 11) | profiles; schedules and the profile for outside them |
 | | `tmp.firewall`, `tmp.tabs.paused`, `tmp.doctor:<tabId>`, `tmp.tool:<tabId>`, `tmp.userFilters.undo` | state that ends with the browser session: every `tmp.` key is removed at browser start and when the extension is installed or updated |
 | `storage.session` | `cs:<hostname or entity>`, `cs:*`, `cs:ready` | runtime cosmetic data (19.3), and nothing else |
 | IndexedDB `hormuz` | `listText`, `listUnits`, `analyzerCache`, `journal` | large or binary data; `listText` holds downloaded list files by URL; `listUnits` holds one compile unit for the user's filters, one per subscribed list and one per updated bundled ruleset; `analyzerCache` one entry, the Analyzer's snapshot with its key (section 9); `journal` the traffic journal, slots 0 to 4,999 and a counter (version 2 of the database added the last two) |
@@ -704,6 +720,7 @@ The matrix needs the hostnames the page contacted. The popup gathers them with a
   "content_security_policy": { "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'" },
   "declarative_net_request": { "rule_resources": [ /* generated from rulesets/index.json */ ] },
   "web_accessible_resources": [ { "resources": ["war/*"], "matches": ["<all_urls>"] } ],
+  "storage": { "managed_schema": "managed_schema.json" },   // section 11, managed settings
   "commands": {                      // no suggested keys: the user assigns them at chrome://extensions/shortcuts
     "tool-picker": { "description": "__MSG_cmdPicker__" },
     "tool-zapper": { "description": "__MSG_cmdZapper__" },

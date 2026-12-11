@@ -1209,5 +1209,243 @@
   },
   "docNotAPage": {
     "message": "The Doctor works on web pages only."
+  },
+  "tabPrivacy": {
+    "message": "Privacy"
+  },
+  "tabProfiles": {
+    "message": "Profiles"
+  },
+  "tabBackup": {
+    "message": "Backup"
+  },
+  "popupPauseTab": {
+    "message": "Pause on this tab"
+  },
+  "popupResumeTab": {
+    "message": "Resume on this tab"
+  },
+  "popupPauseHelp": {
+    "message": "Nothing is blocked or hidden in this tab until you resume or close it. Scriptlets stay until the site's scriptlet switch is off."
+  },
+  "privacyTitle": {
+    "message": "Privacy switches"
+  },
+  "privacyIntro": {
+    "message": "Each switch applies to every site."
+  },
+  "privacy_stripParams": {
+    "message": "Remove tracking parameters"
+  },
+  "privacyHelp_stripParams": {
+    "message": "Takes utm_source, fbclid, gclid and similar campaign and click ids out of page addresses."
+  },
+  "privacy_gpc": {
+    "message": "Send Global Privacy Control"
+  },
+  "privacyHelp_gpc": {
+    "message": "Tells every site, with the Sec-GPC header and navigator.globalPrivacyControl, that you do not want your data sold or shared. Where a law makes this binding, sites must follow it."
+  },
+  "privacy_blockPings": {
+    "message": "Block pings and CSP reports"
+  },
+  "privacyHelp_blockPings": {
+    "message": "Stops the reports a page sends when you follow a link (hyperlink auditing) and its security-policy reports."
+  },
+  "managedLocked": {
+    "message": "(set by your administrator)"
+  },
+  "profilesTitle": {
+    "message": "Profiles"
+  },
+  "profilesIntro": {
+    "message": "A profile keeps the enabled lists, the default mode, the privacy switches and the firewall rules for all sites. Site settings are shared by every profile."
+  },
+  "profilesNone": {
+    "message": "No profiles yet."
+  },
+  "profileActive": {
+    "message": "(active)"
+  },
+  "profileActivate": {
+    "message": "Activate"
+  },
+  "profileUpdate": {
+    "message": "Save current settings into it"
+  },
+  "profileDelete": {
+    "message": "Delete"
+  },
+  "profileNamePlaceholder": {
+    "message": "Name, for example Focus"
+  },
+  "profileSaveCurrent": {
+    "message": "Save the current settings as a profile"
+  },
+  "profileSaved": {
+    "message": "Saved \"$NAME$\".",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "profileActivated": {
+    "message": "\"$NAME$\" is active.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "schedulesTitle": {
+    "message": "Schedules"
+  },
+  "schedulesIntro": {
+    "message": "A schedule activates a profile on the days and between the times you choose, also when no window of the extension is open."
+  },
+  "scheduleLine": {
+    "message": "$PROFILE$ on $DAYS$, $FROM$ to $TO$",
+    "placeholders": {
+      "profile": {
+        "content": "$1"
+      },
+      "days": {
+        "content": "$2"
+      },
+      "from": {
+        "content": "$3"
+      },
+      "to": {
+        "content": "$4"
+      }
+    }
+  },
+  "scheduleChoose": {
+    "message": "Profile…"
+  },
+  "scheduleAdd": {
+    "message": "Add schedule"
+  },
+  "scheduleInvalid": {
+    "message": "Choose a profile, at least one day, and two different times."
+  },
+  "scheduleAdded": {
+    "message": "Schedule added."
+  },
+  "scheduleOtherwise": {
+    "message": "Outside every schedule:"
+  },
+  "scheduleOtherwiseNone": {
+    "message": "leave as it is"
+  },
+  "day_0": {
+    "message": "Sun"
+  },
+  "day_1": {
+    "message": "Mon"
+  },
+  "day_2": {
+    "message": "Tue"
+  },
+  "day_3": {
+    "message": "Wed"
+  },
+  "day_4": {
+    "message": "Thu"
+  },
+  "day_5": {
+    "message": "Fri"
+  },
+  "day_6": {
+    "message": "Sat"
+  },
+  "exportTitle": {
+    "message": "Export"
+  },
+  "exportIntro": {
+    "message": "One file with your settings, sites, firewall rules, filters, subscribed lists, profiles and schedules."
+  },
+  "exportRun": {
+    "message": "Export to a file"
+  },
+  "importTitle": {
+    "message": "Import"
+  },
+  "importIntro": {
+    "message": "A file exported here, or a uBlock Origin backup (its My filters, My rules and trusted sites). You see what changes before anything is written."
+  },
+  "importPlaceholder": {
+    "message": "Or paste the file's text here"
+  },
+  "importCheck": {
+    "message": "Check"
+  },
+  "importFromUbo": {
+    "message": "A uBlock Origin backup: its filters are added after yours, its rules replace yours for the same cells, its trusted sites are added."
+  },
+  "importReplaces": {
+    "message": "This replaces your configuration:"
+  },
+  "importNoChange": {
+    "message": "Nothing would change."
+  },
+  "importAddedRemoved": {
+    "message": "$ADDED$ added, $REMOVED$ removed",
+    "placeholders": {
+      "added": {
+        "content": "$1"
+      },
+      "removed": {
+        "content": "$2"
+      }
+    }
+  },
+  "importSkipped": {
+    "message": "$N$ entries left out",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "importApply": {
+    "message": "Apply"
+  },
+  "importApplied": {
+    "message": "Imported."
+  },
+  "importError_not_json": {
+    "message": "This is not a JSON file."
+  },
+  "importError_not_a_config": {
+    "message": "This is neither a HormuzBlocker export nor a uBlock Origin backup."
+  },
+  "importError_newer_version": {
+    "message": "This file comes from a newer version of HormuzBlocker."
+  },
+  "section_settings": {
+    "message": "Settings"
+  },
+  "section_sites": {
+    "message": "Sites"
+  },
+  "section_firewall": {
+    "message": "Firewall rules"
+  },
+  "section_userFilters": {
+    "message": "My filters"
+  },
+  "section_subscriptions": {
+    "message": "Subscribed lists"
+  },
+  "section_profiles": {
+    "message": "Profiles"
+  },
+  "section_schedules": {
+    "message": "Schedules"
+  },
+  "managedLists": {
+    "message": "Your administrator chose the filter lists; they cannot be changed here."
   }
 }

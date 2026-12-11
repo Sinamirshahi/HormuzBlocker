@@ -48,7 +48,8 @@ export async function launchWithExtension(
   if (ownCopy) extensionPath = ownCopy;
   const userDataDir = opts.userDataDir ?? (await mkdtemp(path.join(os.tmpdir(), 'hz-e2e-')));
   const context = await chromium.launchPersistentContext(userDataDir, {
-    ...(opts.executablePath ? { executablePath: opts.executablePath } : { channel: opts.channel ?? 'chromium' }),
+    // HZ_BROWSER=<path>: run the suite in another Chromium build (the M8 smoke run on the minimum version, 145).
+    ...(opts.executablePath ? { executablePath: opts.executablePath } : process.env['HZ_BROWSER'] && !opts.channel ? { executablePath: process.env['HZ_BROWSER'] } : { channel: opts.channel ?? 'chromium' }),
     headless: opts.headless ?? process.env['HZ_HEADED'] !== '1',
     args: [
       `--disable-extensions-except=${extensionPath}`,

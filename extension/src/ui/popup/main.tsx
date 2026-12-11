@@ -7,6 +7,7 @@ import { SiteRules } from './siteRules.tsx';
 import { FirewallMatrix } from './firewall.tsx';
 import { openLogger } from '../openLogger.ts';
 import { openDoctor } from '../openDoctor.ts';
+import { PAUSED_KEY } from '../../sw/pause.ts';
 import { entryForMode, MODES, modeOf, switchesFor, type Mode } from '../../shared/modes.ts';
 
 interface TabInfo {
@@ -89,6 +90,19 @@ function Popup() {
     }
   };
 
+  /** "Pause on this tab" (section 11): nothing blocked in this tab until it closes or is resumed. */
+  const [paused, setPaused] = useState(false);
+  useEffect(() => {
+    if (tab) void chrome.storage.local.get(PAUSED_KEY).then((g) => setPaused(((g[PAUSED_KEY] as number[] | undefined) ?? []).includes(tab.id)));
+  }, [tab]);
+  const togglePause = () =>
+    apply(async () => {
+      if (!tab) return;
+      const cur = ((await chrome.storage.local.get(PAUSED_KEY))[PAUSED_KEY] as number[] | undefined) ?? [];
+      await chrome.storage.local.set({ [PAUSED_KEY]: paused ? cur.filter((x) => x !== tab.id) : [...new Set([...cur, tab.id])] });
+      setPaused(!paused);
+    });
+
   const toggle = () =>
     apply(async () => {
       if (!site) return;
@@ -156,6 +170,9 @@ function Popup() {
           <div class="actions">
             <button type="button" class="primary" data-testid="toggle" disabled={applying} onClick={() => void toggle()}>
               {on ? t('popupTurnOff') : t('popupTurnOn')}
+            </button>
+            <button type="button" data-testid="pause-tab" aria-pressed={paused} title={t('popupPauseHelp')} disabled={applying} onClick={() => void togglePause()}>
+              {paused ? t('popupResumeTab') : t('popupPauseTab')}
             </button>
           </div>
           <div class="mode">

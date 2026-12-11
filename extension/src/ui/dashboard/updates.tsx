@@ -152,7 +152,10 @@ export function ListUpdates({ index, version }: { index: RulesetIndex; version: 
                   checked={!!state[id]?.frozen}
                   onChange={(e) => {
                     const frozen = (e.target as HTMLInputElement).checked;
-                    void updateListsState(id, (cur) => ({ build: cur?.build ?? index.generatedAt ?? 'unknown', ...(cur?.texts ? { texts: cur.texts } : {}), ...(frozen ? { frozen: true } : {}) }));
+                    const next = (cur: ListsStateEntry | undefined): ListsStateEntry => ({ build: cur?.build ?? index.generatedAt ?? 'unknown', ...(cur?.texts ? { texts: cur.texts } : {}), ...(frozen ? { frozen: true } : {}) });
+                    // Shown at once; storage follows (a controlled checkbox would otherwise flip back until it does).
+                    setState((all) => ({ ...all, [id]: next(all[id]) }));
+                    void updateListsState(id, next);
                   }}
                 />
                 <span>{t('updatesUseBundled')}</span>

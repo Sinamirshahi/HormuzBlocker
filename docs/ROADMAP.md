@@ -322,7 +322,7 @@ Acceptance:
 
 ## M6. Logger and analysis engine
 
-**Status: done, 2026-12-11.** Tests: `extension/test/e2e/m6/logger.spec.ts` (6: tier 1 for a list filter, a merged rule, a user filter, a firewall rule and a subscribed list; tiers 2 and 3 with a disagreement; no listeners left in the worker; URL tester; dry run; background observer and the matrix), `extension/test/e2e/m6/analyzer-cache.timing.spec.ts` (in its own Playwright project, after the rest), `extension/test/unit/attribution.test.ts`, the `dnrTest` tests in `crates/hormuz-wasm`. On the cache criterion: measured from the logger's first script, the built engine is ready in 320 to 350 ms and the cached one in 50 to 60 ms (about 6x); from navigation start, which adds the same 15 to 20 ms to both, about 5x. The test asserts the first measure on medians of three. Findings in VERIFIED.md, "M6 findings".
+**Status: done, 2026-12-11.** Tests: `extension/test/e2e/m6/logger.spec.ts` (6: tier 1 for a list filter, a merged rule, a user filter, a firewall rule and a subscribed list; tiers 2 and 3 with a disagreement; no listeners left in the worker; URL tester; dry run; background observer and the matrix), `extension/test/e2e/m6/analyzer-cache.timing.spec.ts` (in its own Playwright project, after the rest), `extension/test/unit/attribution.test.ts`, the `dnrTest` tests in `crates/hormuz-wasm`. On the cache criterion: measured from the logger's first script, the built engine is ready in 320 to 350 ms and the cached one in 50 to 60 ms (about 6x); from navigation start, which adds the same 15 to 20 ms to both, about 5x. The test asserts the first measure on the minimums of five runs each (load elsewhere on the machine only adds time; with medians of three, a busy machine gave 4.2x). Findings in VERIFIED.md, "M6 findings".
 
 Scope: `Analyzer` in `hormuz-wasm`; logger page with the three attribution tiers; optional `webRequest` flow; source-map lookup including merged rules and dynamic id ranges; URL tester; traffic journal; dry run. Section 9.
 
@@ -347,6 +347,8 @@ Acceptance:
 - When the blocker is not the cause, the Doctor says so after step 1.
 
 ## M8. Profiles, schedules, privacy switches, config as text, packaging
+
+**Status: built, 2026-12-11; one criterion not checked.** Tests: `extension/test/e2e/m8/controls.spec.ts` (7: the three privacy switches, a scheduled switch with no extension page open, export then import on a clean profile with the desired-state hash, the rules and the registrations identical, a uBO backup, pause on a tab), `extension/test/unit/m8.test.ts`. The release zip (`npm run release`, 26 rulesets, 11.7 MiB) loads and blocks in Playwright's Chromium 159 and Brave 158 (`scripts/m8/check-release.mjs`); Google Chrome ignores command-line loading (as found in M0) and must be checked by hand with "Load unpacked"; Edge is not installed on the development machine. **Not done: the smoke run on Chromium 145**, which needs a Chrome for Testing 145 binary; with one, `HZ_BROWSER=<path> npx playwright test smoke m2 --project=e2e` runs it, and `HZ_BROWSER=<path> node scripts/m8/check-release.mjs` checks the zip there. Also built: the managed-settings schema (not testable without administrator rights), the i18n pass, the user-facing README.
 
 Scope: section 11; `storage.managed` schema; i18n pass; About page with licences and list attributions; release build script producing a zip; user-facing README.
 

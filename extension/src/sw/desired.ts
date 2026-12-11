@@ -286,6 +286,11 @@ export function desiredContentScripts(index: ContentIndex, enabled: string[], si
       push(scoped({ id: `hz-generic-${id}`, js: [file], matches: ['<all_urls>'], world: 'ISOLATED' as chrome.scripting.ExecutionWorld, ...common }, scope.generic));
     }
   }
+  // Global Privacy Control (section 11): everywhere, trusted sites included (it blocks nothing).
+  if (settings.privacy?.gpc) {
+    const { excludeMatches: _e, ...all } = common;
+    out.push({ id: 'hz-gpc', js: ['content/gpc.js'], matches: ['<all_urls>'], world: 'MAIN' as chrome.scripting.ExecutionWorld, ...all });
+  }
   return out;
 }
 

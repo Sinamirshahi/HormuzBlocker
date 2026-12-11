@@ -37,6 +37,19 @@ export interface Settings {
    * is open, or always, by the worker's background observer (section 12).
    */
   journal?: 'off' | 'logger' | 'always';
+  /** The privacy switches (section 11). */
+  privacy?: Privacy;
+  /** The profile last activated (section 11), by id. */
+  activeProfile?: string;
+}
+
+export interface Privacy {
+  /** Strip tracking parameters (utm_source, fbclid, …) from page addresses. */
+  stripParams?: boolean;
+  /** Send Global Privacy Control: the Sec-GPC header and navigator.globalPrivacyControl. */
+  gpc?: boolean;
+  /** Block hyperlink auditing pings and CSP reports. */
+  blockPings?: boolean;
 }
 
 /** The user's own filters, in uBO's syntax (DESIGN.md section 19.2). */
@@ -191,7 +204,7 @@ export const KEYS = {
 } as const;
 
 /** Keys whose change means the browser state must be reconciled. */
-export const RECONCILE_KEYS: readonly string[] = [KEYS.settings, KEYS.sites, KEYS.userFilters, KEYS.listsState, KEYS.subscriptions, KEYS.subscriptionsState, 'firewall.permanent', 'tmp.firewall'];
+export const RECONCILE_KEYS: readonly string[] = [KEYS.settings, KEYS.sites, KEYS.userFilters, KEYS.listsState, KEYS.subscriptions, KEYS.subscriptionsState, 'firewall.permanent', 'tmp.firewall', 'tmp.tabs.paused', 'schedules'];
 
 /**
  * State that ends with the browser session lives in storage.local under this

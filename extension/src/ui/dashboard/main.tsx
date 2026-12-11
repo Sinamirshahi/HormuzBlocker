@@ -1,3 +1,4 @@
+import { getManaged, managedSettings } from '../../shared/managed.ts';
 import { render } from 'preact';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { checkStaticBudget, STATIC_REGEX_LIMIT } from '../../shared/budgets.ts';
@@ -10,11 +11,14 @@ import { num, t } from '../i18n.ts';
 import { MyFilters } from './filters.tsx';
 import { FirewallTab } from './firewall.tsx';
 import { ToolsTab } from './tools.tsx';
+import { PrivacyTab } from './privacy.tsx';
+import { ProfilesTab } from './profiles.tsx';
+import { BackupTab } from './backup.tsx';
 import { Welcome } from './welcome.tsx';
 import { ListUpdates, needsAttention } from './updates.tsx';
 import { Subscriptions } from './subscriptions.tsx';
 
-type Tab = 'welcome' | 'lists' | 'filters' | 'firewall' | 'sites' | 'tools' | 'about';
+type Tab = 'welcome' | 'lists' | 'filters' | 'firewall' | 'sites' | 'privacy' | 'profiles' | 'tools' | 'backup' | 'about';
 
 function useStorageVersion(): number {
   const [v, setV] = useState(0);
@@ -31,9 +35,12 @@ function Lists({ index, status, version }: { index: RulesetIndex; status: Reconc
   const [enabled, setEnabled] = useState<string[]>([]);
   const [available, setAvailable] = useState(0);
   const [message, setMessage] = useState<string | undefined>();
+  const [managed, setManaged] = useState(false);
 
   const refresh = useCallback(async () => {
-    setWanted(desiredRulesets(await getSettings(), manifestRulesets()));
+    const m = await getManaged();
+    setManaged(Array.isArray(m.enabledRulesets));
+    setWanted(desiredRulesets(managedSettings(await getSettings(), m), manifestRulesets()));
     setEnabled(await chrome.declarativeNetRequest.getEnabledRulesets());
     setAvailable(await chrome.declarativeNetRequest.getAvailableStaticRuleCount());
   }, []);
@@ -82,6 +89,11 @@ function Lists({ index, status, version }: { index: RulesetIndex; status: Reconc
         </p>
       ))}
       {status?.error && <p class="error">{t('statusError', status.error)}</p>}
+      {managed && (
+        <p class="banner" data-testid="managed-lists">
+          {t('managedLists')}
+        </p>
+      )}
       {GROUPS.map((group) => {
         const ids = declared.map((d) => d.id).filter((id) => (index.rulesets.find((r) => r.id === id)?.group ?? 'default') === group);
         if (!ids.length) return null;
@@ -92,7 +104,7 @@ function Lists({ index, status, version }: { index: RulesetIndex; status: Reconc
         const info = index.rulesets.find((r) => r.id === id);
         return (
           <div class="ruleset" key={id} data-ruleset={id}>
-            <input id={`rs-${id}`} type="checkbox" checked={wanted.includes(id)} onChange={(e) => void toggle(id, (e.target as HTMLInputElement).checked)} />
+            <input id={`rs-${id}`} type="checkbox" checked={wanted.includes(id)} disabled={managed} onChange={(e) => void toggle(id, (e.target as HTMLInputElement).checked)} />
             <label for={`rs-${id}`}>
               <h3>{info?.title ?? id}</h3>
               {info?.description && <p class="muted">{info.description}</p>}
@@ -296,7 +308,7 @@ function BlockadeBanner({ version }: { version: number }) {
 function Dashboard() {
   // #tools?url=… opens the URL tester with a request from the logger.
   const initial = (location.hash.slice(1).split('?')[0] as Tab) || 'lists';
-  const [tab, setTab] = useState<Tab>(['welcome', 'lists', 'filters', 'firewall', 'sites', 'tools', 'about'].includes(initial) ? initial : 'lists');
+  const [tab, setTab] = useState<Tab>(['welcome', 'lists', 'filters', 'firewall', 'sites', 'privacy', 'profiles', 'tools', 'backup', 'about'].includes(initial) ? initial : 'lists');
   const [index, setIndex] = useState<RulesetIndex>({ rulesets: [] });
   const [status, setStatus] = useState<ReconcilerStatus | undefined>();
   const [attention, setAttention] = useState(false);
@@ -316,7 +328,10 @@ function Dashboard() {
     ['filters', t('tabFilters')],
     ['firewall', t('tabFirewall')],
     ['sites', t('tabSites')],
+    ['privacy', t('tabPrivacy')],
+    ['profiles', t('tabProfiles')],
     ['tools', t('tabTools')],
+    ['backup', t('tabBackup')],
     ['about', t('tabAbout')],
   ];
   return (
@@ -338,7 +353,10 @@ function Dashboard() {
       {tab === 'filters' && <MyFilters version={version} />}
       {tab === 'firewall' && <FirewallTab version={version} />}
       {tab === 'sites' && <SitesTab version={version} />}
+      {tab === 'privacy' && <PrivacyTab version={version} />}
+      {tab === 'profiles' && <ProfilesTab version={version} />}
       {tab === 'tools' && <ToolsTab version={version} />}
+      {tab === 'backup' && <BackupTab />}
       {tab === 'about' && <About index={index} />}
     </div>
   );

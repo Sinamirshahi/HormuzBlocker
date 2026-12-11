@@ -47,3 +47,15 @@ export const TRUSTED_SITE = 5000;
 
 /** Per-tab overrides and Breakage Doctor probes (session rules). */
 export const TAB_OVERRIDE = 9000;
+
+/**
+ * The privacy switches (section 11), system rules:
+ * - STRIP: tracking parameters, the list modifier band (25). The rules match
+ *   only while the parameter is present (section 5, removeparam), so after
+ *   the redirect the request is matched again and blocks still apply.
+ * - BLOCK: ping and CSP reports, above every filter and the firewall, below
+ *   trusted sites.
+ * - GPC: the `Sec-GPC: 1` request header, above trusted sites (an allow at a
+ *   higher priority would switch a modifyHeaders rule off), below per-tab overrides.
+ */
+export const PRIVACY = { STRIP: 25, BLOCK: 4100, GPC: 8000 } as const;

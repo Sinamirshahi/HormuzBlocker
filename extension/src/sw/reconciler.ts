@@ -9,6 +9,10 @@
 import { checkStaticBudget } from '../shared/budgets.ts';
 import { buildText } from '../shared/compiler.ts';
 import { DOCTOR_PREFIX, doctorCosmetic, doctorSessionRules, doctorSites, type DoctorState } from '../shared/doctor.ts';
+import { getManaged, managedSettings, managedSites } from '../shared/managed.ts';
+import { getSchedules, nextBoundary, SCHEDULE_ALARM, type Schedules } from '../shared/profiles.ts';
+import { PAUSED_KEY, pausedRules } from './pause.ts';
+import { privacyRules } from './privacy.ts';
 import { loadContentIndex } from '../shared/content.ts';
 import { DYNAMIC, inRange, SESSION, SYSTEM_RULES, type Range } from '../shared/ids.ts';
 import { defaultMode, PRESETS } from '../shared/modes.ts';
@@ -91,7 +95,19 @@ async function doctorStates(): Promise<DoctorState[]> {
 }
 
 async function runOnce(reason: string): Promise<ReconcilerStatus> {
-  const [settings, sites, index, contentIndex, doctors] = await Promise.all([getSettings(), getSites(), loadRulesetIndex(), loadContentIndex(), doctorStates()]);
+  const [userSettings, userSites, index, contentIndex, doctors, managed, paused, schedules] = await Promise.all([
+    getSettings(),
+    getSites(),
+    loadRulesetIndex(),
+    loadContentIndex(),
+    doctorStates(),
+    getManaged(),
+    pausedTabs(),
+    getSchedules(),
+  ]);
+  // What an administrator set (storage.managed) is in force over the user's choices.
+  const settings = managedSettings(userSettings, managed);
+  const sites = managedSites(userSites, managed);
   // Content scripts and runtime data see the Doctor's probes as site switches (section 10); network rules do not.
   const contentSites = doctorSites(sites, doctors);
   const wanted = desiredRulesets(settings, manifestRulesets());
@@ -102,6 +118,8 @@ async function runOnce(reason: string): Promise<ReconcilerStatus> {
   let contentScripts = 0;
   let userUnit: UserUnit | undefined;
   let bundledHash: string | null = null;
+  let firewallHash: string | null = null;
+  let scriptsHash: string | null = null;
   const replaceOwner = ownerReplacer();
 
   try {
@@ -142,6 +160,10 @@ async function runOnce(reason: string): Promise<ReconcilerStatus> {
     const firewall = await getEffectiveFirewall();
     await replaceOwner(DYNAMIC.FIREWALL, compileFirewall(firewall));
     await applyFirewallAlarm(firewall);
+    firewallHash = hashOf(compileFirewall(firewall));
+
+    // The privacy switches (section 11).
+    await replaceOwner(SYSTEM_RULES.PRIVACY, privacyRules(settings.privacy));
 
     // The user's own filters (section 19.2). A failed compile keeps the
     // rules of the last good one and is reported.
@@ -190,6 +212,8 @@ async function runOnce(reason: string): Promise<ReconcilerStatus> {
     await replaceSessionOwner(SESSION.STRICT_PROCEED, proceedRules(proceed));
     // The Breakage Doctor's network probes, per tab (section 10).
     await replaceSessionOwner(SESSION.DOCTOR, doctorSessionRules(doctors));
+    // "Pause on this tab" (section 11).
+    await replaceSessionOwner(SESSION.TAB_OVERRIDES, pausedRules(paused));
 
     // Content scripts (cosmetic filtering, scriptlets). Scriptlets that are
     // not packaged (updated lists, the user's own, subscriptions, the user's
@@ -199,6 +223,10 @@ async function runOnce(reason: string): Promise<ReconcilerStatus> {
     const scripts = desiredContentScripts(contentIndex, enabledNow, contentSites, omit, settings);
     await replaceContentScripts(scripts);
     contentScripts = scripts.length;
+    scriptsHash = hashOf(scripts.map(normalizeContentScript));
+
+    // Profiles on a schedule (section 11): an alarm at the next window boundary.
+    await applyScheduleAlarm(schedules);
 
     await applyListAlarm(settings, catalog, enabledNow);
   } catch (err) {
@@ -215,7 +243,16 @@ async function runOnce(reason: string): Promise<ReconcilerStatus> {
     dynamicRules: await replaceOwner.count().catch(() => 0),
     contentScripts,
     // The setting, not the rules: they carry the extension id, which differs per install.
-    desiredHash: hashOf({ wanted, siteRules, blockade: settings.blockade === true, user: userUnit?.hash ?? null, bundled: bundledHash }),
+    desiredHash: hashOf({
+      wanted,
+      siteRules,
+      blockade: settings.blockade === true,
+      privacy: privacyRules(settings.privacy),
+      firewall: firewallHash,
+      user: userUnit?.hash ?? null,
+      bundled: bundledHash,
+      scripts: scriptsHash,
+    }),
     build: await buildText(),
   };
   await setStatus(status);
@@ -277,6 +314,26 @@ async function scriptletSets(bundled: Map<string, BundledUnit>, user: UserUnit, 
 }
 
 export const FIREWALL_ALARM = 'hz-firewall';
+
+/** An alarm at the next moment a schedule's window opens or closes (section 11). */
+async function applyScheduleAlarm(sch: Schedules): Promise<void> {
+  const next = nextBoundary(sch, Date.now());
+  if (next === undefined) {
+    await chrome.alarms.clear(SCHEDULE_ALARM);
+    return;
+  }
+  const cur = await chrome.alarms.get(SCHEDULE_ALARM);
+  if (cur?.scheduledTime === next) return;
+  await chrome.alarms.create(SCHEDULE_ALARM, { when: next });
+}
+
+/** Tabs paused with "Pause on this tab" that still exist. */
+async function pausedTabs(): Promise<number[]> {
+  const ids = ((await chrome.storage.local.get(PAUSED_KEY))[PAUSED_KEY] as number[] | undefined) ?? [];
+  const live: number[] = [];
+  for (const id of ids) if (await chrome.tabs.get(id).catch(() => undefined)) live.push(id);
+  return live;
+}
 
 /** An alarm at the earliest expiry of a firewall rule (section 7); none without one. */
 async function applyFirewallAlarm(rules: FwRule[]): Promise<void> {

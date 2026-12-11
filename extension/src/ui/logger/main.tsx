@@ -567,5 +567,6 @@ addEventListener('pagehide', () => {
   if (settings.journal !== 'always') void chrome.permissions.remove({ permissions: ['webRequest'] });
 });
 
+document.title = `HormuzBlocker: ${t('logTitle')}`;
 const root = document.getElementById('app');
 if (root) render(<Logger />, root);

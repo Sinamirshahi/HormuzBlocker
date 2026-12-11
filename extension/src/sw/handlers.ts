@@ -2,6 +2,8 @@
 
 import { getSettings, KEYS, migrate, RECONCILE_KEYS, removeTmpKeys, updateSettings } from '../shared/storage.ts';
 import { observerSettingsChanged } from './observer.ts';
+import { isPaused, PAUSED_KEY } from './pause.ts';
+import { activateProfile, getProfiles, getSchedules, SCHEDULE_ALARM, SCHEDULES_KEY, scheduledProfile } from '../shared/profiles.ts';
 import { DOCTOR_PREFIX, doctorKey } from '../shared/doctor.ts';
 import { ensureRuntimeCosmetic, FIREWALL_ALARM, reconcile } from './reconciler.ts';
 import { pruneExpired } from '../shared/firewallStore.ts';
@@ -34,12 +36,17 @@ export function onStartup(): void {
   void (async () => {
     await removeTmpKeys();
     await enableBadge();
+    await runSchedule().catch(() => undefined);
     await reconcile('startup');
   })();
 }
 
 export function onStorageChanged(changes: Record<string, chrome.storage.StorageChange>, area: string): void {
+  // An administrator's policy changed (section 11, managed settings).
+  if (area === 'managed') void reconcile('managed');
   if (area !== 'local') return;
+  // A schedule added or changed may want another profile now.
+  if (SCHEDULES_KEY in changes) void runSchedule();
   if (KEYS.settings in changes) observerSettingsChanged(changes[KEYS.settings]!);
   // The Breakage Doctor's probes (section 10) are applied by the reconciler too.
   if (Object.keys(changes).some((k) => RECONCILE_KEYS.includes(k) || k.startsWith(DOCTOR_PREFIX))) void reconcile('storage');
@@ -144,12 +151,14 @@ export function onMessage(msg: unknown, sender: chrome.runtime.MessageSender, se
   }
   if (m?.type === 'hz:insertCSS' && typeof m.css === 'string' && sender.tab?.id !== undefined) {
     const target = senderDocument(sender, sender.tab.id);
+    const tabId = sender.tab.id;
     void (async () => {
       try {
         if (typeof m.previous === 'string' && m.previous) {
           await chrome.scripting.removeCSS({ target, css: m.previous, origin: 'USER' }).catch(() => undefined);
         }
-        await chrome.scripting.insertCSS({ target, css: m.css as string, origin: 'USER' });
+        // A paused tab gets no hiding (section 11): confirming lets the script drop its own sheet.
+        if (!(await isPaused(tabId))) await chrome.scripting.insertCSS({ target, css: m.css as string, origin: 'USER' });
         sendResponse({ ok: true });
       } catch (err) {
         sendResponse({ ok: false, error: String(err) });
@@ -194,6 +203,10 @@ export function onTabRemoved(tabId: number): void {
   // A Doctor run on the tab ends with it; the reconciler then lifts its probes.
   void chrome.storage.local.remove(doctorKey(tabId));
   void (async () => {
+    const paused = ((await chrome.storage.local.get(PAUSED_KEY))[PAUSED_KEY] as number[] | undefined) ?? [];
+    if (paused.includes(tabId)) await chrome.storage.local.set({ [PAUSED_KEY]: paused.filter((t) => t !== tabId) });
+  })();
+  void (async () => {
     const cur = ((await chrome.storage.local.get(PROCEED_KEY))[PROCEED_KEY] as Proceed[] | undefined) ?? [];
     if (cur.some((p) => p.tabId === tabId)) {
       await chrome.storage.local.set({ [PROCEED_KEY]: cur.filter((p) => p.tabId !== tabId) });
@@ -203,7 +216,24 @@ export function onTabRemoved(tabId: number): void {
 }
 
 /** The list-update alarm (DESIGN.md section 21.2). */
+/**
+ * Activates the profile the schedules want now, if it is not the active one
+ * (section 11). Run at each window boundary (the alarm), at browser start and
+ * when the schedules change; the storage change then runs the reconciler,
+ * which also sets the next alarm.
+ */
+export async function runSchedule(now = new Date()): Promise<void> {
+  const want = scheduledProfile(await getSchedules(), now);
+  if (!want || (await getSettings()).activeProfile === want) return;
+  const profile = (await getProfiles()).find((p) => p.id === want);
+  if (profile) await activateProfile(profile);
+}
+
 export function onAlarm(alarm: chrome.alarms.Alarm): void {
+  if (alarm.name === SCHEDULE_ALARM) {
+    void runSchedule().then(() => reconcile('schedule'));
+    return;
+  }
   if (alarm.name === FIREWALL_ALARM) {
     // An expiring firewall rule ended (section 7); the storage change runs the reconciler.
     void pruneExpired();

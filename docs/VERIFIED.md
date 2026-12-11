@@ -484,7 +484,7 @@ Tests: `extension/test/e2e/m6/`. Browser: Playwright's Chromium 159.
   - reading the snapshot back in the worker: as a stored `Uint8Array` 54 ms, as a Blob 25 ms; the origin-private file system with a synchronous handle was no faster than the Blob, so the cache stays in IndexedDB as designed. In a page, the same reads take 6 to 14 ms; the worker is slower because it also compiles the WASM module (about 25 ms) at the same time;
   - `Analyzer.fromBytes`: 14 ms;
   - a cached open is ready 50 to 60 ms after the logger's first script, 62 to 75 ms after navigation start. Fetching `build.json` at page start took 30 ms, which is why the cache key comes from the reconciler's status instead.
-  - With a second browser busy beside it (the e2e suite runs two), the cached open took up to 100 ms from navigation. The timing test therefore runs alone, last.
+  - With a second browser busy beside it (the e2e suite runs two), the cached open took up to 100 ms from navigation. The timing test therefore runs alone, last, and compares the fastest of five runs of each path: on a busy machine (the whole suite 2.4 times slower than usual) the medians of three gave 4.2x, the minimums of five 6.4x to 6.7x.
 - **A late stylesheet** (a bug from M3, seen once in four runs of an M4 test with the worker asleep): the cosmetic script's `hz:insertCSS` woke the worker, which answered after the tab had navigated to the next page, and `insertCSS` by tab and frame id put the old page's sheet into the new document. The worker now targets the sender's `documentId`; six runs of six passed after.
 - **A message key with a hyphen** (`tryHint_first-party-script`) makes Chromium refuse to load the whole extension, with no error in any worker; the extension simply does not appear. A unit test now checks the keys (`extension/test/unit/locales.test.ts`).
 
@@ -497,6 +497,19 @@ Tests: `extension/test/e2e/m7/doctor.spec.ts`.
 - **A session `allow` at 9000 with `tabIds`** lifts every kind of block for that tab only: rules from static rulesets, the user's dynamic rules, the firewall, and the modifyHeaders rules.
 - **Site switches do not cover the user's own hiding filters**; the Doctor's "all off" uses the runtime record's `off: ['all']`, which does.
 - **`tabs.reload(tabId, { bypassCache: true })`** from an extension page, then `tabs.onUpdated` with `status: 'complete'`: Playwright's page object follows the reload, so a test can read the page's state after each step.
+
+## M8 findings (2026-12-11)
+
+Tests: `extension/test/e2e/m8/controls.spec.ts`; release check `scripts/m8/check-release.mjs`.
+
+- **Sec-GPC** set by a `modifyHeaders` rule arrives at the server on the navigation and on subresources; a rule without `resourceTypes` would leave the navigation out.
+- **`navigator.sendBeacon`** is a `ping` request for DNR: the ping rule blocks it.
+- **Strip rules** in the removeparam encoding: `?utm_source=news&keep=1&fbclid=abc` reached the server as `?keep=1`, and the page's `location.search` is `?keep=1`; a frame URL with a parameter was stripped and then still blocked by a list rule.
+- **A schedule alarm** a few seconds ahead fires in the test build (unpacked) with no extension page open, and the profile is activated and applied.
+- **Export and import across two installs** (two copies of the extension, so two ids): the desired-state hash, the enabled rulesets, the dynamic rules and the content-script registrations are identical once the extension id is taken out of the rules.
+- **Release archive**: Playwright Chromium 159.0.8154.6 and Brave 158.0.8127.108 load the unzipped archive, run the reconciler, and block `pagead2.googlesyndication.com` while loading an unlisted host. Google Chrome 159.0.8154.58 does not load it from the command line (no service worker), as in check 12.
+- **Not checked**: Chromium 145 (no binary on the machine; its download was not allowed in this session), Microsoft Edge (not installed), managed settings in a browser (needs a policy, so administrator rights).
+- **Found on the way**: the dashboard picks its tab from the address when it loads; going from `#lists` to `#backup` on an open dashboard changes only the hash (tests open a new page). The "Use the bundled version" checkbox could flip back on a re-render before storage caught up; it now shows the change at once, like the other checkboxes.
 
 ## Testing notes for later milestones
 

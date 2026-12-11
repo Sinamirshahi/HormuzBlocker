@@ -1,0 +1,27 @@
+{
+  "type": "object",
+  "properties": {
+    "enabledRulesets": {
+      "title": "Enabled filter lists",
+      "description": "Ids of the bundled rulesets to enable (see rulesets/index.json). When set, users cannot change the list.",
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "trustedSites": {
+      "title": "Trusted sites",
+      "description": "Hostnames where nothing is blocked.",
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "privacy": {
+      "title": "Privacy switches",
+      "description": "Switches set here are locked.",
+      "type": "object",
+      "properties": {
+        "stripParams": { "type": "boolean" },
+        "gpc": { "type": "boolean" },
+        "blockPings": { "type": "boolean" }
+      }
+    }
+  }
+}
