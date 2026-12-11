@@ -189,9 +189,13 @@ for (const r of ruleResources) {
 await mkdir(path.join(outdir, 'scriptlets'), { recursive: true });
 await writeFile(path.join(outdir, 'scriptlets', 'registry.json'), JSON.stringify(registryToData(registry, registry.aliases)));
 await mkdir(path.join(outdir, 'content', 'source'), { recursive: true });
+let sourceBytes = 0;
 for (const { id, content } of contentSources) {
-  await writeFile(path.join(outdir, 'content', 'source', `${id}.json.gz`), gzipSync(JSON.stringify(content), { level: 9 }));
+  const gz = gzipSync(JSON.stringify(content), { level: 9 });
+  sourceBytes += gz.length;
+  await writeFile(path.join(outdir, 'content', 'source', `${id}.json.gz`), gz);
 }
+console.log(`build: cosmetic source map ${(sourceBytes / 1024).toFixed(0)} KiB (content/source/, read by reveal and list updates)`);
 for (const [file, code] of [...scriptlets.files, ...cosmetic.files]) {
   await mkdir(path.dirname(path.join(outdir, file)), { recursive: true });
   await writeFile(path.join(outdir, file), code);

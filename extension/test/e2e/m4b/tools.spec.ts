@@ -315,8 +315,9 @@ test('the right-click item exists after install, a worker restart and a browser 
     let sw = await getServiceWorker(context);
     await waitForReconcile(sw);
     expect(await menuExists(sw)).toBe(true);
-    expect((await sw.evaluate(() => chrome.commands.getAll())).filter((c) => c.name?.startsWith('tool-')).map((c) => [c.name, c.shortcut])).toEqual([
+    expect((await sw.evaluate(() => chrome.commands.getAll())).filter((c) => c.name?.startsWith('tool-')).map((c) => [c.name, c.shortcut]).sort()).toEqual([
       ['tool-picker', ''],
+      ['tool-reveal', ''],
       ['tool-zapper', ''],
     ]);
 

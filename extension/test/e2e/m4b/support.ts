@@ -15,7 +15,7 @@ export async function isolated<A, T>(sw: Worker, tabId: number, fn: (arg: A) => 
 }
 
 /** Starts a tool as the popup, the menu and the shortcuts do: through the worker's startTool. */
-export async function startTool(ext: Page, tabId: number, tool: 'picker' | 'zapper', hints?: Record<string, unknown>): Promise<{ ok: boolean; reason?: string }> {
+export async function startTool(ext: Page, tabId: number, tool: 'picker' | 'zapper' | 'reveal', hints?: Record<string, unknown>): Promise<{ ok: boolean; reason?: string }> {
   return ext.evaluate(({ tabId, tool, hints }) => chrome.runtime.sendMessage({ type: 'tool.start', tool, tabId, ...(hints ? { hints } : {}) }), { tabId, tool, hints });
 }
 

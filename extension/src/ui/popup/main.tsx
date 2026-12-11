@@ -113,7 +113,7 @@ function Popup() {
   const [toolError, setToolError] = useState<string | undefined>();
 
   /** Starts a page tool in the tab (DESIGN.md section 19.5) and closes the popup. */
-  const startTool = async (tool: 'picker' | 'zapper') => {
+  const startTool = async (tool: 'picker' | 'zapper' | 'reveal') => {
     if (!tab) return;
     setToolError(undefined);
     const r = (await chrome.runtime.sendMessage({ type: 'tool.start', tool, tabId: tab.id }).catch((e: unknown) => ({ ok: false, reason: String(e) }))) as { ok: boolean; reason?: string } | undefined;
@@ -185,6 +185,9 @@ function Popup() {
         </button>
         <button type="button" data-testid="tool-zapper" disabled={!site} title={site ? undefined : t('popupToolsUnavailable')} onClick={() => void startTool('zapper')}>
           {t('popupToolZap')}
+        </button>
+        <button type="button" data-testid="tool-reveal" disabled={!site} title={site ? undefined : t('popupToolsUnavailable')} onClick={() => void startTool('reveal')}>
+          {t('popupToolReveal')}
         </button>
       </section>
       {!site && <p class="muted" data-testid="tools-unavailable">{t('popupToolsUnavailable')}</p>}

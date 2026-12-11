@@ -493,5 +493,41 @@
   },
   "welcomeDone": {
     "message": "Done"
+  },
+  "cmdReveal": {
+    "message": "Show what is hidden on the page"
+  },
+  "popupToolReveal": {
+    "message": "Show hidden"
+  },
+  "revealTitle": {
+    "message": "Hidden on $1"
+  },
+  "revealNothing": {
+    "message": "Nothing is hidden on this page. Requests that were blocked are not shown here."
+  },
+  "revealSummary": {
+    "message": "$1 elements hidden by $2 filters. They are shown now, outlined; Done hides them again."
+  },
+  "revealMine": {
+    "message": "My filters"
+  },
+  "revealListLine": {
+    "message": "$1, line $2"
+  },
+  "revealCount": {
+    "message": "$1 elements"
+  },
+  "revealKeep": {
+    "message": "Keep showing on $1"
+  },
+  "revealDelete": {
+    "message": "Delete this rule"
+  },
+  "revealKept": {
+    "message": "Will stay visible on this site."
+  },
+  "revealDeleted": {
+    "message": "Rule deleted."
   }
 }

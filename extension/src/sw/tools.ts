@@ -9,11 +9,14 @@ import { siteKeyForUrl } from '../shared/hostname.ts';
 import { LIST, USER_OFFSET } from '../shared/priorities.ts';
 import { getSites } from '../shared/storage.ts';
 import { hostCss } from '../shared/toolHost.ts';
-import { appendLines, editUserFilters, toolComment, undoUserFilters } from '../shared/userFilters.ts';
+import { appendLines, editUserFilters, removeLines, toolComment, undoUserFilters } from '../shared/userFilters.ts';
+import { entryOf, type HideFilter } from '../shared/runtimeCosmetic.ts';
+import { loadRulesetIndex } from '../shared/rulesets.ts';
+import { getUserFilters } from '../shared/storage.ts';
 import { userCompileOptions } from './userfilters.ts';
 
-export type ToolName = 'picker' | 'zapper';
-export const TOOLS: readonly ToolName[] = ['picker', 'zapper'];
+export type ToolName = 'picker' | 'zapper' | 'reveal';
+export const TOOLS: readonly ToolName[] = ['picker', 'zapper', 'reveal'];
 
 export interface Hints {
   frameId?: number;
@@ -88,10 +91,16 @@ export async function startTool(tool: ToolName, tabId: number, hints?: Hints): P
 
 /** Which lines a tool may save (section 19.4): rules for exactly the session's site, of the picker's kinds. */
 export function lineAllowed(tool: ToolName, v: Validation, host: string): string | undefined {
-  if (tool !== 'picker') return 'tool-may-not-save';
+  if (tool === 'zapper') return 'tool-may-not-save';
   if (v.status !== 'ok') return `not-valid:${v.reason ?? v.status}`;
   if (v.scope.length !== 1 || v.scope[0] !== host) return 'not-for-this-site';
   const p = v.preview;
+  if (tool === 'reveal') {
+    // Reveal saves only an exception for this site: "Keep showing on <site>".
+    const f = p?.hide[0];
+    if (v.kind !== 'cosmetic' || !p || p.hide.length !== 1 || !f?.exception || f.action || p.dnr.length || p.scriptlets.length) return 'not-an-exception';
+    return undefined;
+  }
   if (v.kind === 'cosmetic') {
     const f = p?.hide[0];
     if (!p || p.hide.length !== 1 || p.dnr.length || p.scriptlets.length || p.cosmeticOff.length) return 'not-a-hiding-rule';
@@ -147,6 +156,33 @@ export async function onToolMessage(m: { type?: string; nonce?: unknown; lines?:
       await editUserFilters((t) => appendLines(t, lines, toolComment(new Date(), s.origin)), { what: s.tool, nonce: s.nonce });
       return { ok: true };
     }
+    case 'hz:tool.explain': {
+      // Which bundled filter hides an entry here, from the packaged cosmetic sources (section 19.9).
+      const s = await sessionFor(sender, m.nonce);
+      const items = (m as { items?: unknown }).items;
+      if (!s || s.tool !== 'reveal' || !Array.isArray(items) || items.length > 200) return { ok: false };
+      return { ok: true, items: await explain(items as { ruleset: string; entry: string }[], s.host) };
+    }
+    case 'hz:tool.remove': {
+      // Reveal deletes one of the user's own hiding rules for this site.
+      const s = await sessionFor(sender, m.nonce);
+      const selector = (m as { selector?: unknown }).selector;
+      if (!s || s.tool !== 'reveal' || typeof selector !== 'string' || selector.length > 8_000) return { ok: false, reason: 'no-session' };
+      const { text } = await getUserFilters();
+      const lines = text.split('\n');
+      const ns: number[] = [];
+      for (const [i, raw] of lines.entries()) {
+        const l = raw.trim();
+        const sep = l.indexOf('##');
+        if (sep <= 0 || l.slice(sep + 2) !== selector) continue;
+        const hosts = l.slice(0, sep).split(',').map((x) => x.trim());
+        if (hosts.length === 1 && hosts[0] === s.host) ns.push(i + 1);
+        else if (hosts.includes(s.host)) return { ok: false, reason: 'shared-rule' };
+      }
+      if (!ns.length) return { ok: false, reason: 'not-found' };
+      await editUserFilters((t) => removeLines(t, ns), { what: s.tool, nonce: s.nonce });
+      return { ok: true };
+    }
     case 'hz:tool.undo': {
       const s = await sessionFor(sender, m.nonce);
       if (!s) return { ok: false };
@@ -184,4 +220,40 @@ export async function applyContextMenu(wanted: boolean): Promise<void> {
   } else if (!wanted && exists) {
     await chrome.contextMenus.remove(MENU_ID).catch(() => undefined);
   }
+}
+
+/** For hz:tool.explain: per item, the bundled filter, its list and line, or null. */
+async function explain(items: { ruleset: string; entry: string }[], host: string): Promise<({ filter: string; list: string; line: number } | null)[]> {
+  const index = await loadRulesetIndex();
+  const sources = new Map<string, Promise<(HideFilter & { src: string })[]>>();
+  const load = (id: string) => {
+    let p = sources.get(id);
+    if (!p) {
+      p = fetch(chrome.runtime.getURL(`content/source/${encodeURIComponent(id)}.json.gz`))
+        .then((r) => (r.ok ? new Response(r.body!.pipeThrough(new DecompressionStream('gzip'))).json() : { hide: [] }))
+        .then((c: { hide?: (HideFilter & { src: string })[] }) => c.hide ?? [])
+        .catch(() => []);
+      sources.set(id, p);
+    }
+    return p;
+  };
+  const covers = (h: string) => h === host || host.endsWith(`.${h}`) || (h.endsWith('.*') && (`.${host}`.includes(`.${h.slice(0, -2)}.`)));
+  const out: ({ filter: string; list: string; line: number } | null)[] = [];
+  for (const it of items) {
+    if (typeof it?.ruleset !== 'string' || typeof it.entry !== 'string') {
+      out.push(null);
+      continue;
+    }
+    const hide = await load(it.ruleset);
+    const f = hide.find((x) => !x.exception && JSON.stringify(entryOf(x)) === it.entry && ((x.hosts.include ?? []).length === 0 || (x.hosts.include ?? []).some(covers)));
+    if (!f) {
+      out.push(null);
+      continue;
+    }
+    const [listId, line] = f.src.split(':');
+    const list = index.rulesets.flatMap((r) => r.lists ?? []).find((l) => l.id === listId)?.title ?? listId ?? it.ruleset;
+    const hostsPart = [...(f.hosts.include ?? []), ...(f.hosts.exclude ?? []).map((x) => `~${x}`)].join(',');
+    out.push({ filter: `${hostsPart}${f.procedural ? '#?#' : '##'}${f.selector}`, list, line: Number(line) || 0 });
+  }
+  return out;
 }

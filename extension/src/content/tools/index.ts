@@ -6,12 +6,13 @@
 import type { Tools } from '../cosmetic.ts';
 import { Overlay } from './overlay.ts';
 import { initialTarget, Picker, type Boot } from './picker.ts';
+import { Reveal } from './reveal.ts';
 import { Zapper } from './zapper.ts';
 
 interface Running {
   nonce: string;
   overlay: Overlay;
-  tool: Picker | Zapper;
+  tool: Picker | Zapper | Reveal;
   onKey: (e: KeyboardEvent) => void;
 }
 
@@ -44,7 +45,8 @@ async function restart(): Promise<void> {
   if (!boot?.ok) return;
   const overlay = new Overlay(boot.attr, () => quit());
   const cosmetic = (self as { hzCosmetic?: { tools?: Tools } }).hzCosmetic?.tools;
-  const tool = boot.tool === 'zapper' ? new Zapper(overlay, () => quit()) : new Picker(overlay, boot, cosmetic, () => quit());
+  const tool =
+    boot.tool === 'zapper' ? new Zapper(overlay, () => quit()) : boot.tool === 'reveal' ? new Reveal(overlay, boot, cosmetic, () => quit()) : new Picker(overlay, boot, cosmetic, () => quit());
   const onKey = (e: KeyboardEvent) => {
     let handled = e.key === 'Escape';
     if (handled) quit();
@@ -58,7 +60,7 @@ async function restart(): Promise<void> {
   addEventListener('keydown', onKey, true);
   overlay.mount();
   if (tool instanceof Picker) tool.start(initialTarget(cosmetic, boot.hints));
-  else tool.start();
+  else void tool.start();
 }
 
 if (self.hzTools) self.hzTools.restart();
@@ -69,7 +71,7 @@ else {
       const r = running;
       if (!r) return {};
       return {
-        tool: r.tool instanceof Picker ? 'picker' : 'zapper',
+        tool: r.tool instanceof Picker ? 'picker' : r.tool instanceof Reveal ? 'reveal' : 'zapper',
         state: r.tool.state(),
         attr: [...r.overlay.host.attributes].find((a) => a.name.startsWith('hz-'))?.name ?? '',
         rect: (name: string) => {

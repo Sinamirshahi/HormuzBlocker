@@ -263,6 +263,8 @@ Acceptance, against list versions served by the test server:
 
 ## M4c. Reveal
 
+**Status: done, 2026-12-11.** Tests in `extension/test/e2e/m4c/reveal.spec.ts` (3). Two production builds gave byte-identical `content/source/*.json.gz` (2,681 KiB in all); the build prints the size.
+
 Scope: DESIGN.md 19.9; the cosmetic source map in `extension/content.mjs`; `applied`, `suspend`, `resume` and `except` in the tools API; the messages `hz:removeCSS`, `hz:tool.explain` and `hz:tool.remove`.
 
 Acceptance:

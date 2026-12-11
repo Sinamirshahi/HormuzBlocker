@@ -1017,6 +1017,12 @@ For "something is missing on this page". It answers what the logger cannot: whic
 
 If nothing is hidden it says so, and points to the logger for blocked requests (M6). Gaps left by blocked images and frames are not its subject.
 
+As built (M4c):
+- The tools API is `applied()`, `suspend()`, `resume()`, `except(entry)` and `unexcept(entry)` on `self.hzCosmetic.tools`. `applied()` returns each entry in force with its sources (a ruleset id, or `user`) and the elements it matches now; for procedural filters the engine runs the filter again (`ProceduralEngine.matches`). `suspend()` drops the provisional sheet and asks the worker to remove the user-origin one (`hz:removeCSS`); `resume()` applies everything again. `except()` stops an entry in this page at once, for "Keep showing" and for a deleted rule.
+- `hz:tool.explain` takes `{ ruleset, entry }` items and answers the filter (rebuilt from its hosts and selector), the list's title, and the line in the list as the build assembled it (with includes inlined, so not always the line of the list's own file).
+- `hz:tool.remove` takes the selector and removes the user's line `<host>##<selector>` for exactly the session's host; a line that names more hosts is refused (`shared-rule`, to be edited in My filters).
+- The `tool-reveal` shortcut and the popup's "Show hidden" button start it. Limits: the top frame only, and elements a `:remove()` filter removed are gone and cannot be shown.
+
 **Cosmetic source map.** The build packages `rulesets/content/<id>.json` gzipped as `content/source/<id>.json.gz`: every cosmetic and scriptlet filter with its source (`list:line`); 893 KB for the full core. The worker reads it to answer `hz:tool.explain` (fetch, `DecompressionStream`, find the entries whose selector is the one asked for and whose hosts cover the page) and keeps nothing afterwards. List updates use the same file as their cosmetic baseline (21.3). For a filter that came with an update, the source is the update unit's. Generic filters join it when generic cosmetic filtering is built.
 
 ### 19.10 Popup and dashboard

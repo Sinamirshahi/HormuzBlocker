@@ -33,6 +33,9 @@ button { font: inherit; padding: 5px 11px; border: 1px solid #d0d5dd; border-rad
 button.primary { background: #b42318; border-color: #b42318; color: #fff; }
 button:disabled { opacity: 0.5; cursor: default; }
 .row { display: flex; gap: 8px; align-items: center; }
+ul.rows { list-style: none; margin: 6px 0; padding: 0; }
+ul.rows li { margin: 8px 0; padding-bottom: 6px; border-bottom: 1px solid #eaecf0; }
+ul.rows code { display: block; word-break: break-all; }
 @media (prefers-color-scheme: dark) {
   .panel { background: #1d2939; color: #f2f4f7; border-color: #475467; }
   .muted { color: #98a2b3; }

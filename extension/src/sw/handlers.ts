@@ -128,6 +128,13 @@ export function onMessage(msg: unknown, sender: chrome.runtime.MessageSender, se
     })();
     return true;
   }
+  if (m?.type === 'hz:removeCSS' && typeof m.css === 'string' && sender.tab?.id !== undefined) {
+    // Reveal lifts the frame's user-origin sheet (section 19.9).
+    void chrome.scripting
+      .removeCSS({ target: { tabId: sender.tab.id, frameIds: [sender.frameId ?? 0] }, css: m.css, origin: 'USER' })
+      .then(() => sendResponse({ ok: true }), (e: unknown) => sendResponse({ ok: false, error: String(e) }));
+    return true;
+  }
   if (m?.type === 'hz:insertCSS' && typeof m.css === 'string' && sender.tab?.id !== undefined) {
     const target = { tabId: sender.tab.id, frameIds: [sender.frameId ?? 0] };
     void (async () => {
@@ -161,7 +168,7 @@ export function onMenuClicked(info: chrome.contextMenus.OnClickData, tab?: chrom
 
 /** Keyboard shortcuts, assigned by the user at chrome://extensions/shortcuts. */
 export function onCommand(command: string, tab?: chrome.tabs.Tab): void {
-  const tool = ({ 'tool-picker': 'picker', 'tool-zapper': 'zapper' } as Record<string, ToolName>)[command];
+  const tool = ({ 'tool-picker': 'picker', 'tool-zapper': 'zapper', 'tool-reveal': 'reveal' } as Record<string, ToolName>)[command];
   if (tool && tab?.id !== undefined) void startTool(tool, tab.id);
 }
 

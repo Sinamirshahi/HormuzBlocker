@@ -33,6 +33,15 @@ export interface Tools {
   add(entry: Entry): void;
   /** Takes back a rule added with add() (the picker's Undo). */
   remove(entry: Entry): void;
+  /** For reveal (section 19.9): the entries in force, their sources (ruleset id or "user"), and the elements they match. */
+  applied(): { entry: Entry; sources: string[]; elements: Element[] }[];
+  /** Lifts all hiding in this frame, until resume(). */
+  suspend(): void;
+  resume(): void;
+  /** Stops applying an entry here: excepted by the user ("Keep showing"), or the user's rule deleted. */
+  except(entry: Entry): void;
+  /** Takes back except() (Undo). */
+  unexcept(entry: Entry): void;
 }
 
 interface State {
@@ -63,6 +72,11 @@ if (!state.run) {
   let runtime: Runtime | undefined;
   /** Rules a page tool added in this page (section 19.3). */
   const added: Entry[] = [];
+  /** Entries reveal stopped here (section 19.9). */
+  const localExcept = new Set<string>();
+  let suspended = false;
+  /** Sources of the entries the last apply() selected, by entry id. */
+  let lastSources = new Map<string, Set<string>>();
   /** Class (".x") and id ("#x") tokens seen in the page, for generic filters. */
   const tokens = new Set<string>();
   let watching = false;
@@ -75,10 +89,10 @@ if (!state.run) {
    * 21.4), after exceptions and the lists' cosmetic switches. Per key, an
    * exception wins over a filter, as in the packaged buckets.
    */
-  const packaged = (): Entry[] => {
+  const packaged = (): [Entry, string][] => {
     const byRuleset = new Map<string, Bucket[]>();
     for (const b of buckets) byRuleset.set(b.r, [...(byRuleset.get(b.r) ?? []), b]);
-    const out: Entry[] = [];
+    const out: [Entry, string][] = [];
     for (const r of new Set([...byRuleset.keys(), ...(runtime?.deltas.keys() ?? [])])) {
       const list = byRuleset.get(r) ?? [];
       const deltas = runtime?.deltas.get(r);
@@ -123,7 +137,7 @@ if (!state.run) {
           else if (!noSpecific) chosen.set(id, e);
         }
       }
-      for (const [id, e] of chosen) if (!excepted.has(id)) out.push(e);
+      for (const [id, e] of chosen) if (!excepted.has(id)) out.push([e, r]);
     }
     return out;
   };
@@ -131,15 +145,23 @@ if (!state.run) {
   /** Everything that applies here: packaged and the user's, minus the user's exceptions (D11). */
   const select = (): Entry[] => {
     const rt = runtime;
+    const sources = new Map<string, Set<string>>();
+    lastSources = sources;
     if (rt?.off.has('all')) return [];
     const all = new Map<string, Entry>();
+    const put = (e: Entry, source: string) => {
+      const id = JSON.stringify(e);
+      all.set(id, e);
+      (sources.get(id) ?? sources.set(id, new Set()).get(id)!).add(source);
+    };
     if (!rt?.off.has('specific')) {
-      for (const e of packaged()) all.set(JSON.stringify(e), e);
-      for (const e of rt?.specific ?? []) all.set(JSON.stringify(e), e);
+      for (const [e, r] of packaged()) put(e, r);
+      for (const e of rt?.specific ?? []) put(e, 'user');
     }
-    if (!rt?.off.has('generic')) for (const e of rt?.generic ?? []) all.set(JSON.stringify(e), e);
+    if (!rt?.off.has('generic')) for (const e of rt?.generic ?? []) put(e, 'user');
     if (rt) for (const id of rt.except) all.delete(id);
-    for (const e of added) all.set(JSON.stringify(e), e);
+    for (const e of added) put(e, 'user');
+    for (const id of localExcept) all.delete(id);
     return [...all.values()];
   };
 
@@ -173,6 +195,7 @@ if (!state.run) {
   let lastRules: string[] = [];
   const refreshSheet = (rules: string[]) => {
     lastRules = rules;
+    if (suspended) return;
     const css = [...rules, ...extraCss].join('\n');
     if (!css && !sent) return;
     sheet.replaceSync(css);
@@ -237,6 +260,43 @@ if (!state.run) {
       const id = JSON.stringify(entry);
       const i = added.findIndex((e) => JSON.stringify(e) === id);
       if (i >= 0) added.splice(i, 1);
+      apply();
+    },
+    applied() {
+      const out: { entry: Entry; sources: string[]; elements: Element[] }[] = [];
+      for (const e of select()) {
+        const id = JSON.stringify(e);
+        let elements: Element[] = [];
+        if (typeof e === 'string' || (!e.p && e.a?.type === 'style')) {
+          try {
+            elements = [...document.querySelectorAll(typeof e === 'string' ? e : e.s)];
+          } catch {
+            elements = [];
+          }
+        } else elements = engine?.matches(e.s) ?? [];
+        out.push({ entry: e, sources: [...(lastSources.get(id) ?? [])], elements });
+      }
+      return out;
+    },
+    suspend() {
+      if (suspended) return;
+      suspended = true;
+      document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== sheet);
+      adopted = false;
+      if (sent) void chrome.runtime.sendMessage({ type: 'hz:removeCSS', css: sent }).catch(() => undefined);
+      sent = '';
+    },
+    resume() {
+      if (!suspended) return;
+      suspended = false;
+      apply();
+    },
+    except(entry: Entry) {
+      localExcept.add(JSON.stringify(entry));
+      apply();
+    },
+    unexcept(entry: Entry) {
+      localExcept.delete(JSON.stringify(entry));
       apply();
     },
   };

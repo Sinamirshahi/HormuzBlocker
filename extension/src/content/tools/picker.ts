@@ -17,7 +17,7 @@ export interface Hints {
 
 export interface Boot {
   ok: true;
-  tool: 'picker' | 'zapper';
+  tool: 'picker' | 'zapper' | 'reveal';
   nonce: string;
   attr: string;
   host: string;

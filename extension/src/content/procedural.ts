@@ -298,6 +298,8 @@ function makeStep(op: string, arg: string, watched: Set<string>): Step | null {
 /** Runs procedural tasks against the page and keeps them applied as it changes. */
 export class ProceduralEngine {
   private readonly tasks: { compiled: Compiled; action?: Action; styleAttr?: string }[] = [];
+  /** By selector, for reveal (DESIGN.md 19.9): which elements a procedural filter matches now. */
+  private readonly bySelector = new Map<string, Compiled>();
   private readonly watched = new Set<string>();
   private readonly hideAttr: string;
   private styleCount = 0;
@@ -316,6 +318,7 @@ export class ProceduralEngine {
     for (const t of tasks) {
       const compiled = compile(t.selector, this.watched);
       if (!compiled) continue;
+      this.bySelector.set(t.selector, compiled);
       const entry: { compiled: Compiled; action?: Action; styleAttr?: string } = { compiled };
       if (t.action) entry.action = t.action;
       if (t.action?.type === 'style') {
@@ -339,6 +342,12 @@ export class ProceduralEngine {
     };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go, { once: true });
     else go();
+  }
+
+  /** The elements a procedural filter matches now. */
+  matches(selector: string): Element[] {
+    const c = this.bySelector.get(selector);
+    return c ? [...run(c, document)] : [];
   }
 
   private schedule(): void {
