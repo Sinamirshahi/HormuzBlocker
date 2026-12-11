@@ -1,0 +1,17 @@
+[package]
+name = "hormuz-wasm"
+description = "WebAssembly API: filter compilation and the adblock-rust analysis engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+adblock = "0.13"
+serde = { version = "1", features = ["derive"] }
+serde-wasm-bindgen = "0.6"
+# Must equal the installed wasm-bindgen-cli version; scripts/build-wasm.mjs checks it.
+wasm-bindgen = "=0.2.130"

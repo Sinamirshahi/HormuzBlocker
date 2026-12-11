@@ -1,0 +1,188 @@
+#!/usr/bin/env node
+// Builds the extension (decision D6: esbuild, hand-written manifest).
+//
+//   node extension/build.mjs                  production build  -> dist/
+//   node extension/build.mjs --profile=test   test build        -> dist-test/
+//
+// Static rulesets come from rulesets/ (npm run build-rulesets). The test
+// profile adds probes and fixtures used by the end-to-end suite
+// (extension/test/fixtures). Nothing from it ships in the production build.
+
+import * as esbuild from 'esbuild';
+import { execFileSync } from 'node:child_process';
+import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { parseArgs } from 'node:util';
+import { generateCosmetic } from './content.mjs';
+import { generateScriptlets, loadRegistry } from './scriptlets.mjs';
+
+const EXT = import.meta.dirname;
+const ROOT = path.resolve(EXT, '..');
+const FIXTURES = path.join(EXT, 'test', 'fixtures');
+const WASM = path.join(EXT, 'generated', 'wasm');
+const RULESETS = path.join(ROOT, 'rulesets');
+const VENDOR_UBO = path.join(EXT, 'vendor', 'ubo');
+const TEST_RULESETS_OUT = path.join(EXT, 'generated', 'test-rulesets');
+
+/** Test-build rulesets. `rules` is the size declared in index.json. */
+const TEST_RULESETS = [
+  { id: 'test-smoke', file: 'smoke.json', enabled: true, title: 'Test: smoke', rules: 1, regexRules: 0 },
+  // Declares more rules than any browser has left, to test refusal (the file holds 1 rule).
+  { id: 'test-huge', file: 'huge.json', enabled: false, title: 'Test: oversized', rules: 400_000, regexRules: 0 },
+];
+
+const { values } = parseArgs({
+  options: {
+    profile: { type: 'string', default: 'prod' },
+    outdir: { type: 'string' },
+  },
+});
+const profile = values.profile;
+if (profile !== 'prod' && profile !== 'test') throw new Error(`unknown profile: ${profile}`);
+const isTest = profile === 'test';
+const outdir = path.resolve(ROOT, values.outdir ?? (isTest ? 'dist-test' : 'dist'));
+
+await rm(outdir, { recursive: true, force: true });
+await mkdir(outdir, { recursive: true });
+
+const common = {
+  bundle: true,
+  target: 'chrome145',
+  charset: 'utf8',
+  legalComments: 'inline',
+  logLevel: 'warning',
+  sourcemap: isTest ? 'inline' : false,
+  jsx: 'automatic',
+  jsxImportSource: 'preact',
+  define: { __HZ_PROFILE__: JSON.stringify(profile) },
+  absWorkingDir: EXT,
+};
+
+// ES modules: the service worker and extension pages.
+await esbuild.build({
+  ...common,
+  format: 'esm',
+  outdir,
+  entryPoints: {
+    sw: isTest ? 'test/fixtures/sw-test-entry.ts' : 'src/sw/index.ts',
+    'ui/popup/main': 'src/ui/popup/main.tsx',
+    'ui/dashboard/main': 'src/ui/dashboard/main.tsx',
+  },
+});
+
+// Classic scripts: content scripts must not be modules.
+await esbuild.build({
+  ...common,
+  format: 'iife',
+  outdir,
+  entryPoints: {
+    'content/cosmetic': 'src/content/cosmetic.ts',
+    ...(isTest ? { 'test/content-probe': 'test/fixtures/content-probe.ts' } : {}),
+  },
+});
+
+// Static files.
+await copyFiltered(path.join(EXT, 'src', 'ui'), path.join(outdir, 'ui'), (f) => /\.(html|css|svg|png)$/.test(f));
+await cp(path.join(EXT, 'src', '_locales'), path.join(outdir, '_locales'), { recursive: true });
+await cp(path.join(EXT, 'src', 'icons'), path.join(outdir, 'icons'), { recursive: true });
+if (existsSync(path.join(EXT, 'src', 'war'))) {
+  await cp(path.join(EXT, 'src', 'war'), path.join(outdir, 'war'), { recursive: true, filter: (src) => !src.endsWith('resources.json') });
+}
+
+// Rulesets.
+const manifest = JSON.parse(await readFile(path.join(EXT, 'manifest.json'), 'utf8'));
+const index = existsSync(path.join(RULESETS, 'index.json')) ? JSON.parse(await readFile(path.join(RULESETS, 'index.json'), 'utf8')) : { rulesets: [] };
+if (index.rulesets.length === 0) console.warn('build: no rulesets (run npm run fetch-lists && npm run build-rulesets); the extension will block nothing');
+const ruleResources = [];
+for (const rs of index.rulesets) {
+  await cp(path.join(RULESETS, 'dnr', `${rs.id}.json`), path.join(outdir, 'rulesets', 'dnr', `${rs.id}.json`));
+  const map = path.join(RULESETS, 'map', `${rs.id}.txt.gz`);
+  if (existsSync(map)) await cp(map, path.join(outdir, 'rulesets', 'map', `${rs.id}.txt.gz`));
+  ruleResources.push({ id: rs.id, enabled: !!rs.defaultEnabled, path: `rulesets/dnr/${rs.id}.json` });
+}
+
+// Content data per ruleset (cosmetic and scriptlet filters).
+const contentSources = [];
+for (const rs of index.rulesets) {
+  const file = path.join(RULESETS, 'content', `${rs.id}.json`);
+  if (existsSync(file)) contentSources.push({ id: rs.id, content: JSON.parse(await readFile(file, 'utf8')) });
+}
+
+if (isTest) {
+  manifest.name = 'HormuzBlocker (test build)';
+  // management: getPermissionWarningsByManifest, used by the permission checks.
+  manifest.permissions.push('management');
+  for (const t of TEST_RULESETS) {
+    await cp(path.join(FIXTURES, 'rulesets', t.file), path.join(outdir, 'rulesets', 'test', t.file));
+    ruleResources.push({ id: t.id, enabled: t.enabled, path: `rulesets/test/${t.file}` });
+    index.rulesets.push({ id: t.id, title: t.title, defaultEnabled: t.enabled, rules: t.rules, regexRules: t.regexRules, lists: [] });
+  }
+  // The cosmetic and scriptlet fixture list, compiled like a bundled list.
+  const fixture = compileTestContent();
+  await cp(path.join(TEST_RULESETS_OUT, 'dnr', 'test-content.json'), path.join(outdir, 'rulesets', 'test', 'test-content.json'));
+  ruleResources.push({ id: 'test-content', enabled: true, path: 'rulesets/test/test-content.json' });
+  index.rulesets.push({ id: 'test-content', title: 'Test: content', defaultEnabled: true, rules: fixture.rules, regexRules: fixture.regexRules, lists: [] });
+  contentSources.push({ id: 'test-content', content: JSON.parse(await readFile(path.join(TEST_RULESETS_OUT, 'content', 'test-content.json'), 'utf8')) });
+  await cp(path.join(FIXTURES, 'war'), path.join(outdir, 'war'), { recursive: true });
+  if (existsSync(WASM)) await cp(WASM, path.join(outdir, 'wasm'), { recursive: true });
+}
+
+// Scriptlets and cosmetic filters -> content scripts (registered by the reconciler).
+const registry = await loadRegistry(VENDOR_UBO, path.join(EXT, 'src', 'war'));
+const scriptlets = generateScriptlets(registry, contentSources);
+const cosmetic = generateCosmetic(contentSources);
+for (const [file, code] of [...scriptlets.files, ...cosmetic.files]) {
+  await mkdir(path.dirname(path.join(outdir, file)), { recursive: true });
+  await writeFile(path.join(outdir, file), code);
+}
+await writeFile(
+  path.join(outdir, 'content', 'index.json'),
+  JSON.stringify({ scriptlets: { worlds: scriptlets.index.worlds, rulesets: scriptlets.index.rulesets }, cosmetic: { runtime: 'content/cosmetic.js', rulesets: cosmetic.index.rulesets } }) + '\n',
+);
+for (const rs of index.rulesets) {
+  const c = cosmetic.index.rulesets[rs.id];
+  if (c) Object.assign(rs, { cosmeticFilters: c.specific, genericCosmeticFilters: c.generic });
+  rs.scriptletFilters = contentSources.find((s) => s.id === rs.id)?.content.scriptlets.filter((x) => !x.exception).length ?? 0;
+}
+if (scriptlets.dropped.length) {
+  const reasons = {};
+  for (const d of scriptlets.dropped) reasons[d.reason] = (reasons[d.reason] ?? 0) + 1;
+  console.warn(`build: ${scriptlets.dropped.length} scriptlet filters not packaged:`, reasons);
+}
+
+/** Compiles extension/test/fixtures/lists/test-content.txt with hormuz-cli. */
+function compileTestContent() {
+  execFileSync('cargo', ['build', '--release', '-q', '-p', 'hormuz-cli'], { cwd: ROOT, stdio: 'inherit' });
+  const meta = JSON.parse(execFileSync('cargo', ['metadata', '--format-version', '1', '--no-deps'], { cwd: ROOT, encoding: 'utf8' }));
+  const cli = path.join(meta.target_directory, 'release', process.platform === 'win32' ? 'hormuz-cli.exe' : 'hormuz-cli');
+  const spec = {
+    outDir: TEST_RULESETS_OUT,
+    resources: path.join(EXT, 'src', 'war', 'resources.json'),
+    rulesets: [{ id: 'test-content', lists: [{ id: 'test-content', path: path.join(FIXTURES, 'lists', 'test-content.txt') }], trusted: true }],
+  };
+  mkdirSync(TEST_RULESETS_OUT, { recursive: true });
+  const specPath = path.join(TEST_RULESETS_OUT, 'spec.json');
+  writeFileSync(specPath, JSON.stringify(spec));
+  execFileSync(cli, ['build', specPath], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
+  const summary = JSON.parse(readFileSync(path.join(TEST_RULESETS_OUT, 'summary.json'), 'utf8'));
+  return { rules: summary[0].rules, regexRules: summary[0].regexRules };
+}
+
+await mkdir(path.join(outdir, 'rulesets'), { recursive: true });
+await writeFile(path.join(outdir, 'rulesets', 'index.json'), JSON.stringify(index, null, 2) + '\n');
+if (ruleResources.length) manifest.declarative_net_request.rule_resources = ruleResources;
+else delete manifest.declarative_net_request;
+
+await writeFile(path.join(outdir, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
+console.log(`build: ${profile} -> ${path.relative(ROOT, outdir)} (${ruleResources.length} rulesets)`);
+
+async function copyFiltered(from, to, keep) {
+  for (const entry of await readdir(from, { withFileTypes: true, recursive: true })) {
+    if (!entry.isFile() || !keep(entry.name)) continue;
+    const src = path.join(entry.parentPath, entry.name);
+    const dst = path.join(to, path.relative(from, src));
+    await mkdir(path.dirname(dst), { recursive: true });
+    await cp(src, dst);
+  }
+}

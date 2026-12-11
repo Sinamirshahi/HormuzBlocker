@@ -1,0 +1,38 @@
+{
+  "name": "hormuzblocker",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Manifest V3 content blocker for Chromium-based browsers",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node extension/build.mjs",
+    "build:wasm": "node scripts/build-wasm.mjs",
+    "build:test": "node scripts/build-wasm.mjs && node extension/build.mjs --profile=test",
+    "fetch-lists": "node scripts/fetch-lists.mjs",
+    "build-rulesets": "node scripts/build-rulesets.mjs",
+    "package": "node extension/build.mjs && node scripts/package.mjs",
+    "vendor-ubo": "node scripts/vendor-ubo.mjs",
+    "typecheck": "tsc -p extension/tsconfig.json && tsc -p extension/test/tsconfig.json",
+    "test:rust": "cargo test --workspace --release",
+    "test:unit": "vitest run --passWithNoTests",
+    "test:e2e": "npm run build:test && playwright test",
+    "test": "npm run typecheck && npm run test:unit && npm run test:rust"
+  },
+  "dependencies": {
+    "preact": "^11.3.0",
+    "tldts": "^7.6.6"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@types/chrome": "^0.3.10",
+    "@types/node": "^24.0.0",
+    "acorn": "^8.19.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

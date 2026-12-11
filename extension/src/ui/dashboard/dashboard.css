@@ -1,0 +1,92 @@
+.page {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+nav {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
+  margin: 16px 0 20px;
+}
+
+nav button {
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  padding: 8px 14px;
+}
+
+nav button[aria-selected='true'] {
+  border-bottom-color: var(--accent);
+  font-weight: 600;
+}
+
+.budget {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0 20px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+}
+
+.ruleset {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.ruleset input[type='checkbox'] {
+  margin-top: 3px;
+  width: 16px;
+  height: 16px;
+}
+
+.ruleset .sources {
+  font-size: 13px;
+}
+
+.sites li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.sites ul {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 16px;
+}
+
+form.add {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.banner {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 16px 0 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+}
+
+.banner p {
+  margin: 0;
+}
+
+.banner.blockade {
+  border: 1px solid var(--blockade);
+  background: var(--blockade-bg);
+}

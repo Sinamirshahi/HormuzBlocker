@@ -1,0 +1,17 @@
+[package]
+name = "hormuz-cli"
+description = "Compiles filter lists into the extension's static rulesets"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "hormuz-cli"
+path = "src/main.rs"
+
+[dependencies]
+hormuz-filters = { path = "../hormuz-filters" }
+hormuz-dnr = { path = "../hormuz-dnr" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

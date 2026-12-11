@@ -1,0 +1,45 @@
+! Title: HormuzBlocker e2e fixture: cosmetic and scriptlet filters
+! Compiled into the test-only ruleset "test-content" by extension/build.mjs --profile=test.
+!
+! Cosmetic: specific, exception, negated host, entity
+site-a.test##.hz-ad
+site-a.test,~sub.site-a.test##.hz-ad2
+sub.site-a.test#@#.hz-ad
+site-b.*##.hz-entity
+! Native :has() and procedural operators
+site-a.test##.hz-card:has(> .hz-sponsored)
+site-a.test##.hz-sponsor:has-text(Sponsored)
+site-a.test##.hz-inner:upward(1)
+site-a.test##.hz-post:has(.hz-label:has-text(/^Ad$/))
+site-a.test##.hz-late
+site-a.test##.hz-mc:matches-css(color: rgb(9, 9, 9))
+site-a.test##:xpath(//div[@id="hz-xp"])
+site-a.test##.hz-mtl:min-text-length(20)
+site-a.test##.hz-ma:matches-attr(data-hz-ad)
+site-a.test##.hz-mp:matches-path(/cosmetic)
+site-a.test##.hz-mp2:matches-path(/elsewhere)
+! Actions
+site-a.test##.hz-remove:remove()
+site-a.test##.hz-style:style(color: rgb(1, 2, 3) !important)
+site-a.test##.hz-attr:remove-attr(data-track)
+! The lists' cosmetic switch
+@@||site-c.test^$specifichide
+site-c.test##.hz-ad
+!
+! Scriptlets (uBO's own, as YouTube's filters use them)
+site-a.test##+js(set-constant, hzAdsEnabled, false)
+site-a.test##+js(set, ytInitialPlayerResponse.adPlacements, undefined)
+site-a.test##+js(json-prune, adPlacements adSlots)
+site-a.test##+js(json-prune-fetch-response, adPlacements adSlots, , propsToMatch, /hzt/player)
+site-a.test##+js(trusted-replace-xhr-response, /"adSlots":\[[^\]]*\]/, "adSlots":[], /hzt/player)
+site-a.test##+js(rmnt, script, hzAdMarker)
+site-a.test##+js(aopr, hzAbortMe)
+site-a.test##+js(no-setTimeout-if, hzAdTimer)
+sub.site-a.test#@#+js(set-constant, hzAdsEnabled, false)
+site-b.*##+js(set-constant, hzEntityScriptlet, 1)
+cdn.test##+js(set-constant, hzDisabled, 1)
+cdn.test#@#+js()
+!
+! Network (test URLs carry a port: write ||host^*/path, not ||host/path)
+||ads.test^*/hzt/content-net^
+||ads.test^*/hzt/noop-me.js$script,redirect=noopjs

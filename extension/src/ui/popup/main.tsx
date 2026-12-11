@@ -1,0 +1,153 @@
+import { render } from 'preact';
+import { useEffect, useState } from 'preact/hooks';
+import { siteKeyForUrl } from '../../shared/hostname.ts';
+import { getSettings, getSites, getStatus, KEYS, setSite, updateSettings, type ReconcilerStatus } from '../../shared/storage.ts';
+import { num, t } from '../i18n.ts';
+
+interface TabInfo {
+  id: number;
+  url?: string;
+}
+
+/** The tab the popup is about: ?tabId=N (for tests and the side panel), else the active tab. */
+async function currentTab(): Promise<TabInfo | undefined> {
+  const param = new URLSearchParams(location.search).get('tabId');
+  if (param) {
+    const tab = await chrome.tabs.get(Number(param)).catch(() => undefined);
+    return tab?.id !== undefined ? { id: tab.id, ...(tab.url ? { url: tab.url } : {}) } : undefined;
+  }
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  return tab?.id !== undefined ? { id: tab.id, ...(tab.url ? { url: tab.url } : {}) } : undefined;
+}
+
+async function blockedCount(tabId: number): Promise<number | undefined> {
+  try {
+    const r = await chrome.declarativeNetRequest.getMatchedRules({ tabId });
+    return r.rulesMatchedInfo.length;
+  } catch {
+    const text = await chrome.action.getBadgeText({ tabId }).catch(() => '');
+    return text ? Number(text) : undefined;
+  }
+}
+
+function Popup() {
+  const [tab, setTab] = useState<TabInfo | undefined>();
+  const [site, setSiteKey] = useState<string | null>(null);
+  const [on, setOn] = useState(true);
+  const [blockade, setBlockade] = useState(false);
+  const [changed, setChanged] = useState(false);
+  const [applying, setApplying] = useState(false);
+  const [applyFailed, setApplyFailed] = useState(false);
+  const [count, setCount] = useState<number | undefined>();
+  const [status, setStatusState] = useState<ReconcilerStatus | undefined>();
+
+  useEffect(() => {
+    void (async () => {
+      const tb = await currentTab();
+      setTab(tb);
+      const key = siteKeyForUrl(tb?.url);
+      setSiteKey(key);
+      if (key) setOn((await getSites())[key]?.network !== false);
+      setBlockade((await getSettings()).blockade === true);
+      if (tb) setCount(await blockedCount(tb.id));
+      setStatusState(await getStatus());
+    })();
+    const listener = (changes: Record<string, chrome.storage.StorageChange>) => {
+      const c = changes[KEYS.reconciler];
+      if (c) setStatusState(c.newValue as ReconcilerStatus);
+    };
+    chrome.storage.onChanged.addListener(listener);
+    return () => chrome.storage.onChanged.removeListener(listener);
+  }, []);
+
+  /**
+   * Writes a change, then waits for the reconciler (DESIGN.md section 12) so
+   * that "Reload page to apply" is offered only once the rules are in place.
+   * A run that ended in an error (or no answer) offers no reload; a list
+   * refused for its budget does not count, it is reported separately.
+   */
+  const apply = async (write: () => Promise<void>) => {
+    setApplying(true);
+    setApplyFailed(false);
+    try {
+      await write();
+      const s = (await chrome.runtime.sendMessage({ type: 'reconcile' }).catch(() => undefined)) as ReconcilerStatus | undefined;
+      if (s) setStatusState(s);
+      const applied = !!s && !s.error;
+      setChanged(applied);
+      setApplyFailed(!applied);
+    } finally {
+      setApplying(false);
+    }
+  };
+
+  const toggle = () =>
+    apply(async () => {
+      if (!site) return;
+      await setSite(site, on ? { network: false } : null);
+      setOn(!on);
+    });
+
+  const toggleBlockade = () =>
+    apply(async () => {
+      const next = !blockade;
+      await updateSettings({ blockade: next });
+      setBlockade(next);
+    });
+
+  const problem = status && (!!status.error || status.refused.length > 0);
+
+  return (
+    <main>
+      <header>
+        <h1 class="brand">
+          <img src="../../icons/logo.svg" alt="" width="24" height="24" />
+          HormuzBlocker
+        </h1>
+        <button type="button" class="link" onClick={() => chrome.runtime.openOptionsPage()}>
+          {t('popupDashboard')}
+        </button>
+      </header>
+      {!site ? (
+        <p class="muted">{t('popupNoPage')}</p>
+      ) : (
+        <>
+          <p class={`state ${on ? 'on' : 'off'}`} data-testid="state">
+            {on ? t('popupBlockingOn', site) : t('popupBlockingOff', site)}
+          </p>
+          <div class="actions">
+            <button type="button" class="primary" data-testid="toggle" disabled={applying} onClick={() => void toggle()}>
+              {on ? t('popupTurnOff') : t('popupTurnOn')}
+            </button>
+          </div>
+        </>
+      )}
+      <section class={`blockade ${blockade ? 'on' : ''}`}>
+        <label>
+          <input type="checkbox" data-testid="blockade" checked={blockade} disabled={applying} onChange={() => void toggleBlockade()} />
+          <span>
+            <strong>{t('blockadeName')}</strong> <span class="muted">{t('blockadeShort')}</span>
+          </span>
+        </label>
+        <p class="help muted" data-testid="blockade-help">
+          {blockade ? t('blockadeHelpOn') : t('blockadeHelpOff')}
+        </p>
+      </section>
+      {changed && !applying && tab && site && (
+        <button type="button" class="reload" data-testid="reload" onClick={() => void chrome.tabs.reload(tab.id).then(() => window.close())}>
+          {t('popupReload')}
+        </button>
+      )}
+      {applyFailed && (
+        <p class="error" role="alert" data-testid="apply-failed">
+          {t('popupApplyFailed')}
+        </p>
+      )}
+      {site && count !== undefined && <p class="count muted">{t('popupBlockedCount', num(count))}</p>}
+      {problem && <p class="error">{status.error ? t('statusError', status.error) : t('popupStatusProblem')}</p>}
+    </main>
+  );
+}
+
+const root = document.getElementById('app');
+if (root) render(<Popup />, root);

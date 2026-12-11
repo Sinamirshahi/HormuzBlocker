@@ -1,0 +1,31 @@
+// Rule priorities (DESIGN.md section 6). Defined here and nowhere else.
+// The filter compiler (crates/hormuz-filters/src/convert.rs) uses the same
+// list bands; user filters add USER_OFFSET.
+
+export const LIST = {
+  BLOCK: 10,
+  REDIRECT: 11,
+  EXCEPTION: 20,
+  MODIFIER: 25,
+  MODIFIER_EXCEPTION: 26,
+  IMPORTANT_BLOCK: 30,
+  IMPORTANT_REDIRECT: 31,
+} as const;
+
+export const USER_OFFSET = 100;
+
+/** Firewall rules occupy 1000–2999 (section 7). */
+export const FIREWALL_MIN = 1000;
+export const FIREWALL_MAX = 2999;
+
+/**
+ * Full Blockade, the text-only mode (section 11): above every filter and the
+ * firewall, below trusted sites and per-tab overrides, which stay exempt.
+ */
+export const BLOCKADE = 4000;
+
+/** A site with blocking switched off ("trusted site"). */
+export const TRUSTED_SITE = 5000;
+
+/** Per-tab overrides and Breakage Doctor probes (session rules). */
+export const TAB_OVERRIDE = 9000;

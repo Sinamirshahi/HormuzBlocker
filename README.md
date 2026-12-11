@@ -1,0 +1,103 @@
+# HormuzBlocker
+
+<img src="docs/logo.png" alt="HormuzBlocker logo: the Strait of Hormuz with a red barrier across it" width="96" align="right">
+
+A Manifest V3 ad and tracker blocker for Chromium-based browsers (Chrome, Edge, Brave). It compiles the filter lists uBlock Origin uses into the browser's own blocking rules and content scripts, so blocking keeps working with the extension's background worker asleep.
+
+**Status: version 0.1.0 (milestones M0 to M2, M3 part 1, and Full Blockade).** What works:
+- **Network blocking** with uBlock filters, EasyList, EasyPrivacy and Peter Lowe's list. AdGuard URL Tracking is optional.
+- **YouTube ads.** Video ads and feed ad cards are blocked the way uBlock Origin and uBO Lite do it. Scriptlets remove the ads from the player's data before YouTube reads it, because the ads come from the same servers as the videos, and cosmetic filters hide the ad slots.
+- **Site-specific hiding** of leftover ad boxes (cosmetic filtering), including uBO's procedural filters.
+- **Per-site switch:** blocking can be switched off per site.
+- **Full Blockade:** a text-only mode. Pages load only their text and layout; images, video, scripts, fonts, frames and third-party background requests are blocked on every site except the ones where blocking is off.
+- **Dashboard:** manages the lists and the sites.
+
+Not yet included:
+- Your own filters and the right-click "Block element…" picker (designed, next to be built; see [docs/ROADMAP.md](docs/ROADMAP.md)).
+- Lists that update by themselves in the browser (designed). Until then the lists are as old as the build: run `npm run fetch-lists`, `npm run build-rulesets` and `npm run package` again, then press Reload on the extension card.
+- Generic hiding rules that apply to every site (an optional "Complete" mode).
+- The per-site firewall, the request logger and the Breakage Doctor (see [docs/ROADMAP.md](docs/ROADMAP.md)).
+
+## Install
+
+The extension is not in any web store, so each browser loads it as an unpacked folder.
+
+### 1. Build it
+
+You need Node 22 or newer and Rust (stable). From the project folder:
+
+```powershell
+npm install
+npx playwright install chromium   # the build uses it to check every regex rule
+npm run fetch-lists                # downloads the filter lists
+npm run build-rulesets             # compiles them (about a minute)
+npm run package                    # release\chrome, release\edge, release\brave
+```
+
+Each browser gets its own copy. Browsers write files into an unpacked extension's folder, so two browsers must not share one folder.
+
+### 2. Load it
+
+| Browser | Open | Then |
+|---|---|---|
+| Google Chrome | `chrome://extensions` | Switch on **Developer mode** (top right), click **Load unpacked**, choose `release\chrome` |
+| Microsoft Edge | `edge://extensions` | Switch on **Developer mode** (left), click **Load unpacked**, choose `release\edge` |
+| Brave | `brave://extensions` | Switch on **Developer mode** (top right), click **Load unpacked**, choose `release\brave` |
+
+Then pin HormuzBlocker to the toolbar (puzzle-piece icon). The badge shows how many requests it blocked on the current page.
+
+**Brave:** Brave Shields also blocks ads. Running both works, but if a site breaks, try it with one of them switched off for that site.
+
+### 3. Check that it works
+
+- **News site:** open one you know shows ads. The toolbar badge should count blocked requests, and the popup shows the count for the page.
+- **YouTube:** open a video. It should start without a pre-roll ad, and the home page should show no "Sponsored" cards.
+
+If you were already on YouTube, reload the tab once after installing.
+
+## Use
+
+- **Popup:** shows whether blocking is on for the current site. **Turn off on this site** trusts the site and everything it loads, until you turn it back on. Reload the page to apply the change.
+- **Full Blockade** (popup checkbox): only the text and layout of pages are loaded, which saves data and stops most page scripts. It does not make you invisible: the page and its stylesheets are still fetched as usual, so the sites still see your visit. Pages that build their text with JavaScript stay empty; turn blocking off for such a site and it loads normally again, Full Blockade or not. Images and videos opened directly in a tab are blocked too; PDFs and downloads are not. A few sites deliver their pages through their own background script (a service worker); on those, some of the page's own scripts still run. Pages already open change when you reload them. While it is on, the toolbar badge is red and the dashboard shows a banner with **Turn off Full Blockade**.
+- **Dashboard** (popup → Dashboard, or the extension's Options):
+  - **Lists:** enable or disable filter lists. The bars show how much of the browser's rule budget they use.
+  - **Sites:** the sites where blocking is off.
+  - **About:** versions, licences and list credits.
+
+## Update the filter lists
+
+The lists are compiled into the extension. YouTube changes its ad delivery every few weeks and the uBlock filter lists follow within days, so refresh them now and then, and whenever YouTube ads come back:
+
+```powershell
+npm run fetch-lists; npm run build-rulesets; npm run package
+```
+
+Then click **Reload** on the extension's card in each browser. The folders keep their location, so your settings stay.
+
+## What MV3 cannot block
+
+Chromium's Manifest V3 has no programmable request blocking. HormuzBlocker compiles every filter it can express exactly and reports the rest per list; see each list's numbers in the dashboard. What can't be expressed:
+- popup-only filters;
+- filters that depend on the server's IP address or CNAME;
+- `redirect-rule`;
+- regex-based parameter removal;
+- domain lists written as `example.*`.
+
+HormuzBlocker never widens a filter to make it fit.
+
+## Licences
+
+HormuzBlocker is free software under the GNU GPL, version 3 or later ([LICENSE](LICENSE)). The scriptlets and redirect resources are uBlock Origin's own (GPL-3.0), vendored unchanged; `extension/vendor/ubo/VENDOR.json` records the commit.
+
+| Filter list | Authors | Licence |
+|---|---|---|
+| EasyList, EasyPrivacy | The EasyList authors | GPL-3.0-or-later or CC BY-SA 3.0 |
+| uBlock filters | uBlock Origin filter authors | GPL-3.0 |
+| AdGuard URL Tracking | AdGuard | GPL-3.0 |
+| Peter Lowe's list | Peter Lowe | Not for any use that makes money |
+
+Peter Lowe's list is included in personal builds. `npm run build-rulesets -- --distributable` leaves it out.
+
+## Development
+
+Read [CLAUDE.md](CLAUDE.md) for commands and working rules, then the [design](docs/DESIGN.md), [roadmap](docs/ROADMAP.md) and [platform checks](docs/VERIFIED.md).

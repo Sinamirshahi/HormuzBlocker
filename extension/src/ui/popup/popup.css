@@ -1,0 +1,81 @@
+body {
+  width: 300px;
+}
+
+main {
+  padding: 14px 16px 16px;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 12px;
+}
+
+.site {
+  font-weight: 600;
+  word-break: break-all;
+}
+
+.state {
+  margin: 4px 0 12px;
+  font-weight: 600;
+}
+
+.state.on {
+  color: var(--on);
+}
+
+.state.off {
+  color: var(--off);
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.count {
+  margin-top: 12px;
+}
+
+.blockade {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.blockade.on {
+  border-color: var(--blockade);
+  background: var(--blockade-bg);
+}
+
+.blockade label {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  cursor: pointer;
+}
+
+.blockade input[type='checkbox'] {
+  margin-top: 3px;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--blockade);
+}
+
+.blockade.on strong {
+  color: var(--blockade);
+}
+
+.blockade .help {
+  margin: 6px 0 0 24px;
+}
+
+button.reload {
+  width: 100%;
+  margin-top: 10px;
+}

@@ -1,0 +1,19 @@
+[package]
+name = "hormuz-filters"
+description = "Filter list parser and compiler to declarativeNetRequest rules"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+hormuz-dnr = { path = "../hormuz-dnr" }
+idna = "1"
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+adblock = "0.13"
+insta = "1"
+proptest = "1"
+serde_json = "1"

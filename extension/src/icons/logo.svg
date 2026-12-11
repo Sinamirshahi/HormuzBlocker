@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="HormuzBlocker">
+  <title>HormuzBlocker: the Strait of Hormuz, barred</title>
+  <defs>
+    <linearGradient id="sea" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2b8fd6"/>
+      <stop offset="1" stop-color="#0b3a70"/>
+    </linearGradient>
+    <linearGradient id="land" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f6e0ad"/>
+      <stop offset="1" stop-color="#e3b777"/>
+    </linearGradient>
+    <clipPath id="tile">
+      <rect width="128" height="128" rx="28"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <!-- Sea: the Persian Gulf (left) bends around the Musandam peninsula into the Gulf of Oman (right) -->
+    <rect width="128" height="128" fill="url(#sea)"/>
+    <g fill="url(#land)" stroke="#c8954f" stroke-width="1.5" stroke-linejoin="round">
+      <!-- Iran: the northern coast -->
+      <path d="M-2 -2H130V45C116 42 103 37 91 35C81 33 73 30 64 30C52 30 40 31 28 33C18 34 8 35 -2 36Z"/>
+      <!-- Arabia: the UAE coast and the Musandam peninsula pointing north into the strait -->
+      <path d="M-2 130V84C12 84 24 87 34 91C44 95 50 92 54 84C58 74 61 62 63 56C64 52 66 50 68 50C70 50 71 53 71 57C71 66 72 76 78 84C86 94 104 100 130 102V130Z"/>
+      <!-- Islands: Qeshm, Larak, Hormuz -->
+      <g class="detail" stroke-width="1">
+        <ellipse cx="44" cy="38.5" rx="11" ry="2.8" transform="rotate(-6 44 38.5)"/>
+        <circle cx="80" cy="40" r="1.8"/>
+        <circle cx="89" cy="43.5" r="2.4"/>
+      </g>
+    </g>
+    <!-- The barrier across the strait's narrowest point -->
+    <g stroke-linecap="round">
+      <line class="bar-outline" x1="67.5" y1="53" x2="70.5" y2="27" stroke="#ffffff" stroke-width="11"/>
+      <line class="bar" x1="67.5" y1="53" x2="70.5" y2="27" stroke="#e8372c" stroke-width="6.5"/>
+    </g>
+  </g>
+</svg>

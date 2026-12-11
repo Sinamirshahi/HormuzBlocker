@@ -1,0 +1,257 @@
+import { render } from 'preact';
+import { useCallback, useEffect, useState } from 'preact/hooks';
+import { checkStaticBudget, STATIC_REGEX_LIMIT } from '../../shared/budgets.ts';
+import { normalizeSiteKey } from '../../shared/hostname.ts';
+import { loadRulesetIndex, manifestRulesets, rulesetCost, type RulesetIndex } from '../../shared/rulesets.ts';
+import { getSettings, getSites, getStatus, setSite, updateSettings, type ReconcilerStatus, type Sites } from '../../shared/storage.ts';
+import { desiredRulesets } from '../../sw/desired.ts';
+import { num, t } from '../i18n.ts';
+
+type Tab = 'lists' | 'sites' | 'about';
+
+function useStorageVersion(): number {
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    const l = () => setV((x) => x + 1);
+    chrome.storage.onChanged.addListener(l);
+    return () => chrome.storage.onChanged.removeListener(l);
+  }, []);
+  return v;
+}
+
+function Lists({ index, status, version }: { index: RulesetIndex; status: ReconcilerStatus | undefined; version: number }) {
+  const [wanted, setWanted] = useState<string[]>([]);
+  const [enabled, setEnabled] = useState<string[]>([]);
+  const [available, setAvailable] = useState(0);
+  const [message, setMessage] = useState<string | undefined>();
+
+  const refresh = useCallback(async () => {
+    setWanted(desiredRulesets(await getSettings(), manifestRulesets()));
+    setEnabled(await chrome.declarativeNetRequest.getEnabledRulesets());
+    setAvailable(await chrome.declarativeNetRequest.getAvailableStaticRuleCount());
+  }, []);
+  useEffect(() => void refresh(), [refresh, version]);
+
+  const declared = manifestRulesets();
+  const used = enabled.reduce((n, id) => n + rulesetCost(index, id).rules, 0);
+  const regexUsed = enabled.reduce((n, id) => n + rulesetCost(index, id).regexRules, 0);
+
+  const toggle = async (id: string, on: boolean) => {
+    setMessage(undefined);
+    const next = on ? [...wanted, id] : wanted.filter((x) => x !== id);
+    if (on) {
+      const check = checkStaticBudget(next.map((x) => rulesetCost(index, x)), enabled, available);
+      if (!check.ok) {
+        setMessage(t('refused', check.reason ?? ''));
+        return;
+      }
+    }
+    await updateSettings({ enabledRulesets: next });
+    setWanted(next);
+  };
+
+  return (
+    <section>
+      <p class="muted">{t('listsIntro')}</p>
+      <div class="budget" data-testid="budget">
+        <span>{t('budgetRules', num(used), num(available))}</span>
+        <div class="bar">
+          <span style={{ width: `${Math.min(100, (used / Math.max(1, used + available)) * 100)}%` }} />
+        </div>
+        <span>{t('budgetRegex', num(regexUsed), num(STATIC_REGEX_LIMIT))}</span>
+        <div class="bar">
+          <span style={{ width: `${Math.min(100, (regexUsed / STATIC_REGEX_LIMIT) * 100)}%` }} />
+        </div>
+      </div>
+      {message && (
+        <p class="error" role="alert" data-testid="refused">
+          {message}
+        </p>
+      )}
+      {status?.refused.map((r) => (
+        <p class="error" key={r.ids.join()}>
+          {t('refused', r.reason)}
+        </p>
+      ))}
+      {status?.error && <p class="error">{t('statusError', status.error)}</p>}
+      {declared.map(({ id }) => {
+        const info = index.rulesets.find((r) => r.id === id);
+        return (
+          <div class="ruleset" key={id} data-ruleset={id}>
+            <input id={`rs-${id}`} type="checkbox" checked={wanted.includes(id)} onChange={(e) => void toggle(id, (e.target as HTMLInputElement).checked)} />
+            <label for={`rs-${id}`}>
+              <h3>{info?.title ?? id}</h3>
+              {info?.description && <p class="muted">{info.description}</p>}
+              {info && <p class="muted">{t('rulesetCounts', num(info.rules), num(info.regexRules), num(info.dropped))}</p>}
+              {info && (info.cosmeticFilters || info.scriptletFilters) ? <p class="muted">{t('rulesetContent', num(info.cosmeticFilters), num(info.scriptletFilters))}</p> : null}
+              {info?.genericCosmeticFilters ? <p class="muted">{t('rulesetGeneric', num(info.genericCosmeticFilters))}</p> : null}
+              {info?.lists && (
+                <p class="sources muted">
+                  {t('rulesetSources')}:{' '}
+                  {info.lists.map((l, i) => (
+                    <span key={l.id}>
+                      {i > 0 && ', '}
+                      {l.homepage ? (
+                        <a href={l.homepage} target="_blank" rel="noreferrer">
+                          {l.title}
+                        </a>
+                      ) : (
+                        l.title
+                      )}
+                    </span>
+                  ))}
+                </p>
+              )}
+            </label>
+          </div>
+        );
+      })}
+    </section>
+  );
+}
+
+function SitesTab({ version }: { version: number }) {
+  const [sites, setSites] = useState<Sites>({});
+  const [input, setInput] = useState('');
+  const [error, setError] = useState(false);
+  useEffect(() => void getSites().then(setSites), [version]);
+
+  const off = Object.keys(sites)
+    .filter((k) => sites[k]?.network === false)
+    .sort();
+
+  const add = async (e: Event) => {
+    e.preventDefault();
+    const key = normalizeSiteKey(input);
+    if (!key) {
+      setError(true);
+      return;
+    }
+    setError(false);
+    setInput('');
+    await setSite(key, { network: false });
+  };
+
+  return (
+    <section class="sites">
+      <p class="muted">{off.length ? t('sitesIntro') : t('sitesEmpty')}</p>
+      <ul>
+        {off.map((k) => (
+          <li key={k} data-site={k}>
+            <span>{k}</span>
+            <button type="button" onClick={() => void setSite(k, null)}>
+              {t('sitesTurnOn')}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <form class="add" onSubmit={add}>
+        <label for="add-site">{t('sitesAddLabel')}</label>
+        <input id="add-site" type="text" value={input} onInput={(e) => setInput((e.target as HTMLInputElement).value)} placeholder="example.com" />
+        <button type="submit">{t('sitesAdd')}</button>
+      </form>
+      {error && <p class="error">{t('sitesInvalid')}</p>}
+    </section>
+  );
+}
+
+function About({ index }: { index: RulesetIndex }) {
+  const { version } = chrome.runtime.getManifest();
+  const lists = index.rulesets.flatMap((r) => r.lists ?? []);
+  return (
+    <section>
+      <p>{t('aboutVersion', version)}</p>
+      <p>{t('aboutLicence')}</p>
+      {index.generatedAt && <p class="muted">{t('aboutBuilt', new Date(index.generatedAt).toLocaleString())}</p>}
+      <h2>{t('aboutLists')}</h2>
+      <ul>
+        {lists.map((l) => (
+          <li key={l.id}>
+            {l.title}: {l.attribution} ({t('aboutLicenceOf', l.licence ?? '?')})
+          </li>
+        ))}
+      </ul>
+      {index.redirectResources && <p class="muted">{t('aboutResources', index.redirectResources.commit.slice(0, 12))}</p>}
+    </section>
+  );
+}
+
+/**
+ * Shown while Full Blockade is on, so stripped-down pages have an
+ * explanation; after turning it off here, says that open pages need a reload.
+ */
+function BlockadeBanner({ version }: { version: number }) {
+  const [on, setOn] = useState(false);
+  const [result, setResult] = useState<'off' | 'failed' | undefined>();
+  useEffect(() => void getSettings().then((s) => setOn(s.blockade === true)), [version]);
+  const turnOff = async () => {
+    setResult(undefined);
+    await updateSettings({ blockade: false });
+    const s = (await chrome.runtime.sendMessage({ type: 'reconcile' }).catch(() => undefined)) as ReconcilerStatus | undefined;
+    setResult(s && !s.error ? 'off' : 'failed');
+  };
+  if (result === 'failed') {
+    return (
+      <div class="banner blockade" role="alert" data-testid="blockade-off-failed">
+        <p>{t('dashBlockadeOffFailed')}</p>
+      </div>
+    );
+  }
+  if (!on) {
+    return result === 'off' ? (
+      <div class="banner" role="status" data-testid="blockade-off-notice">
+        <p>{t('dashBlockadeTurnedOff')}</p>
+      </div>
+    ) : null;
+  }
+  return (
+    <div class="banner blockade" role="status" data-testid="blockade-banner">
+      <p>{t('dashBlockadeOn')}</p>
+      <button type="button" onClick={() => void turnOff()}>
+        {t('dashBlockadeTurnOff')}
+      </button>
+    </div>
+  );
+}
+
+function Dashboard() {
+  const initial = (location.hash.slice(1) as Tab) || 'lists';
+  const [tab, setTab] = useState<Tab>(['lists', 'sites', 'about'].includes(initial) ? initial : 'lists');
+  const [index, setIndex] = useState<RulesetIndex>({ rulesets: [] });
+  const [status, setStatus] = useState<ReconcilerStatus | undefined>();
+  const version = useStorageVersion();
+
+  useEffect(() => void loadRulesetIndex().then(setIndex), []);
+  useEffect(() => void getStatus().then(setStatus), [version]);
+  useEffect(() => {
+    location.hash = tab;
+  }, [tab]);
+
+  const tabs: [Tab, string][] = [
+    ['lists', t('tabLists')],
+    ['sites', t('tabSites')],
+    ['about', t('tabAbout')],
+  ];
+  return (
+    <div class="page">
+      <h1 class="brand">
+        <img src="../../icons/logo.svg" alt="" width="32" height="32" />
+        {t('dashTitle')}
+      </h1>
+      <BlockadeBanner version={version} />
+      <nav role="tablist">
+        {tabs.map(([id, label]) => (
+          <button type="button" role="tab" key={id} aria-selected={tab === id} onClick={() => setTab(id)}>
+            {label}
+          </button>
+        ))}
+      </nav>
+      {tab === 'lists' && <Lists index={index} status={status} version={version} />}
+      {tab === 'sites' && <SitesTab version={version} />}
+      {tab === 'about' && <About index={index} />}
+    </div>
+  );
+}
+
+const root = document.getElementById('app');
+if (root) render(<Dashboard />, root);

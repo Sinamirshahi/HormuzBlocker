@@ -1,0 +1,410 @@
+---
+source: crates/hormuz-filters/tests/snapshots.rs
+expression: out
+---
+||doubleclick.net^
+  -> {"action":{"type":"block"},"condition":{"requestDomains":["doubleclick.net"]},"priority":10}
+||googlesyndication.com^
+  -> {"action":{"type":"block"},"condition":{"requestDomains":["googlesyndication.com"]},"priority":10}
+||ads.example.com^$third-party
+  -> {"action":{"type":"block"},"condition":{"domainType":"thirdParty","requestDomains":["ads.example.com"]},"priority":10}
+||tracker.example^$3p,~script
+  -> {"action":{"type":"block"},"condition":{"domainType":"thirdParty","requestDomains":["tracker.example"],"resourceTypes":["sub_frame","stylesheet","image","font","object","xmlhttprequest","ping","csp_report","media","websocket","webtransport","webbundle","other"]},"priority":10}
+||adserver.example^$important
+  -> {"action":{"type":"block"},"condition":{"requestDomains":["adserver.example"]},"priority":30}
+||sub.ads.example^$1p
+  -> {"action":{"type":"block"},"condition":{"domainType":"firstParty","requestDomains":["sub.ads.example"]},"priority":10}
+0.0.0.0 hosts-entry.example
+  -> {"action":{"type":"block"},"condition":{"requestDomains":["hosts-entry.example"]},"priority":10}
+127.0.0.1 another-hosts.example # comment
+  -> {"action":{"type":"block"},"condition":{"requestDomains":["another-hosts.example"]},"priority":10}
+plain-hostname.example
+  -> {"action":{"type":"block"},"condition":{"requestDomains":["plain-hostname.example"]},"priority":10}
+||1.2.3.4^
+  -> {"action":{"type":"block"},"condition":{"requestDomains":["1.2.3.4"]},"priority":10}
+||bücher.example^
+  -> {"action":{"type":"block"},"condition":{"requestDomains":["xn--bcher-kva.example"]},"priority":10}
+||xn--80ak6aa92e.com^
+  -> {"action":{"type":"block"},"condition":{"requestDomains":["xn--80ak6aa92e.com"]},"priority":10}
+||cdn.example^$script,font
+  -> {"action":{"type":"block"},"condition":{"requestDomains":["cdn.example"],"resourceTypes":["script","font"]},"priority":10}
+||example.org^$document
+  -> {"action":{"type":"block"},"condition":{"requestDomains":["example.org"],"resourceTypes":["main_frame"]},"priority":10}
+||example.org^$all
+  -> {"action":{"type":"block"},"condition":{"requestDomains":["example.org"],"resourceTypes":["main_frame","sub_frame","stylesheet","script","image","font","object","xmlhttprequest","ping","csp_report","media","websocket","webtransport","webbundle","other"]},"priority":10}
+/adbanner.
+  -> {"action":{"type":"block"},"condition":{"urlFilter":"/adbanner."},"priority":10}
+-ad-300x250.
+  -> {"action":{"type":"block"},"condition":{"urlFilter":"-ad-300x250."},"priority":10}
+/ads/*$image
+  -> {"action":{"type":"block"},"condition":{"resourceTypes":["image"],"urlFilter":"/ads/"},"priority":10}
+||example.com/ads/
+  -> {"action":{"type":"block"},"condition":{"urlFilter":"||example.com/ads/"},"priority":10}
+||example.com/ads/*.js|
+  -> {"action":{"type":"block"},"condition":{"urlFilter":"||example.com/ads/*.js|"},"priority":10}
+|https://ads.example/
+  -> {"action":{"type":"block"},"condition":{"urlFilter":"|https://ads.example/"},"priority":10}
+|http://*/ad.php?
+  -> {"action":{"type":"block"},"condition":{"urlFilter":"|http://*/ad.php?"},"priority":10}
+&ad_type=
+  -> {"action":{"type":"block"},"condition":{"urlFilter":"&ad_type="},"priority":10}
+?adzone=
+  -> {"action":{"type":"block"},"condition":{"urlFilter":"?adzone="},"priority":10}
+/pagead/js/adsbygoogle.js
+  -> {"action":{"type":"block"},"condition":{"urlFilter":"/pagead/js/adsbygoogle.js"},"priority":10}
+_advertisement.
+  -> {"action":{"type":"block"},"condition":{"urlFilter":"_advertisement."},"priority":10}
+.com/ads/$image,script
+  -> {"action":{"type":"block"},"condition":{"resourceTypes":["script","image"],"urlFilter":".com/ads/"},"priority":10}
+/banner/*/img^
+  -> {"action":{"type":"block"},"condition":{"urlFilter":"/banner/*/img^"},"priority":10}
+*/ads/*
+  -> {"action":{"type":"block"},"condition":{"urlFilter":"/ads/"},"priority":10}
+||ads.example/*/banner
+  -> {"action":{"type":"block"},"condition":{"urlFilter":"||ads.example/*/banner"},"priority":10}
+/AdServer/$match-case
+  -> {"action":{"type":"block"},"condition":{"isUrlFilterCaseSensitive":true,"urlFilter":"AdServer"},"priority":10}
+|data:text/html;base64,
+  -> {"action":{"type":"block"},"condition":{"urlFilter":"|data:text/html;base64,"},"priority":10}
+^ad.example^
+  -> {"action":{"type":"block"},"condition":{"urlFilter":"^ad.example^"},"priority":10}
+||example.com^*/ads/
+  -> {"action":{"type":"block"},"condition":{"urlFilter":"||example.com^*/ads/"},"priority":10}
+/tracker.js$script,third-party
+  -> {"action":{"type":"block"},"condition":{"domainType":"thirdParty","resourceTypes":["script"],"urlFilter":"/tracker.js"},"priority":10}
+||cdn.example/lib.js$script,domain=site.example
+  -> {"action":{"type":"block"},"condition":{"initiatorDomains":["site.example"],"resourceTypes":["script"],"urlFilter":"||cdn.example/lib.js"},"priority":10}
+/^https?:\/\/[a-z]{8,15}\.com\/[a-z]{4}\.js$/$script,3p
+  -> {"action":{"type":"block"},"condition":{"domainType":"thirdParty","regexFilter":"^https?:\\/\\/[a-z]{8,15}\\.com\\/[a-z]{4}\\.js$","resourceTypes":["script"]},"priority":10}
+/\/ad[0-9]{3}\.gif$/
+  -> {"action":{"type":"block"},"condition":{"regexFilter":"\\/ad[0-9]{3}\\.gif$"},"priority":10}
+/^https:\/\/(?:www\.)?example\.com\/[0-9a-f]{32}\.js/$script,1p
+  -> {"action":{"type":"block"},"condition":{"domainType":"firstParty","regexFilter":"^https:\\/\\/(?:www\\.)?example\\.com\\/[0-9a-f]{32}\\.js","resourceTypes":["script"]},"priority":10}
+/(?<=x)ads/
+  -> DROP regex-invalid
+/ads$/$xhr
+  -> {"action":{"type":"block"},"condition":{"regexFilter":"ads$","resourceTypes":["xmlhttprequest"]},"priority":10}
+/[/
+  -> DROP regex-invalid
+||example.com/a$css
+  -> {"action":{"type":"block"},"condition":{"resourceTypes":["stylesheet"],"urlFilter":"||example.com/a"},"priority":10}
+||example.com/a$xhr
+  -> {"action":{"type":"block"},"condition":{"resourceTypes":["xmlhttprequest"],"urlFilter":"||example.com/a"},"priority":10}
+||example.com/a$frame
+  -> {"action":{"type":"block"},"condition":{"resourceTypes":["sub_frame"],"urlFilter":"||example.com/a"},"priority":10}
+||example.com/a$subdocument,~third-party
+  -> {"action":{"type":"block"},"condition":{"domainType":"firstParty","resourceTypes":["sub_frame"],"urlFilter":"||example.com/a"},"priority":10}
+||example.com/a$object
+  -> {"action":{"type":"block"},"condition":{"resourceTypes":["object"],"urlFilter":"||example.com/a"},"priority":10}
+||example.com/a$object-subrequest
+  -> {"action":{"type":"block"},"condition":{"resourceTypes":["object"],"urlFilter":"||example.com/a"},"priority":10}
+||example.com/a$ping
+  -> {"action":{"type":"block"},"condition":{"resourceTypes":["ping"],"urlFilter":"||example.com/a"},"priority":10}
+||example.com/a$beacon
+  -> {"action":{"type":"block"},"condition":{"resourceTypes":["ping"],"urlFilter":"||example.com/a"},"priority":10}
+||example.com/a$media
+  -> {"action":{"type":"block"},"condition":{"resourceTypes":["media"],"urlFilter":"||example.com/a"},"priority":10}
+||example.com/a$websocket
+  -> {"action":{"type":"block"},"condition":{"resourceTypes":["websocket"],"urlFilter":"||example.com/a"},"priority":10}
+||example.com/a$other
+  -> {"action":{"type":"block"},"condition":{"resourceTypes":["other"],"urlFilter":"||example.com/a"},"priority":10}
+||example.com/a$font,image
+  -> {"action":{"type":"block"},"condition":{"resourceTypes":["image","font"],"urlFilter":"||example.com/a"},"priority":10}
+||example.com/a$~image
+  -> {"action":{"type":"block"},"condition":{"resourceTypes":["sub_frame","stylesheet","script","font","object","xmlhttprequest","ping","csp_report","media","websocket","webtransport","webbundle","other"],"urlFilter":"||example.com/a"},"priority":10}
+||example.com/a$~script,~stylesheet,~image
+  -> {"action":{"type":"block"},"condition":{"resourceTypes":["sub_frame","font","object","xmlhttprequest","ping","csp_report","media","websocket","webtransport","webbundle","other"],"urlFilter":"||example.com/a"},"priority":10}
+||example.com/a$script,~script
+  -> DROP no-resource-types
+||example.com/a$doc
+  -> {"action":{"type":"block"},"condition":{"resourceTypes":["main_frame"],"urlFilter":"||example.com/a"},"priority":10}
+||example.com/a$popup
+  -> DROP type-unsupported-only
+||example.com/a$popup,third-party
+  -> DROP type-unsupported-only
+||example.com/a$script,popup
+  -> {"action":{"type":"block"},"condition":{"resourceTypes":["script"],"urlFilter":"||example.com/a"},"priority":10}
+||example.com/a$inline-script
+  -> DROP type-unsupported-only
+||example.com/a$webrtc
+  -> DROP type-unsupported-only
+||example.com/a$domain=site.example
+  -> {"action":{"type":"block"},"condition":{"initiatorDomains":["site.example"],"urlFilter":"||example.com/a"},"priority":10}
+||example.com/a$domain=site.example|other.example
+  -> {"action":{"type":"block"},"condition":{"initiatorDomains":["other.example","site.example"],"urlFilter":"||example.com/a"},"priority":10}
+||example.com/a$domain=~site.example
+  -> {"action":{"type":"block"},"condition":{"excludedInitiatorDomains":["site.example"],"urlFilter":"||example.com/a"},"priority":10}
+||example.com/a$domain=site.example|~www.site.example
+  -> {"action":{"type":"block"},"condition":{"excludedInitiatorDomains":["www.site.example"],"initiatorDomains":["site.example"],"urlFilter":"||example.com/a"},"priority":10}
+||example.com/a$domain=site.*
+  -> DROP domain-entity-only
+||example.com/a$domain=site.example|site2.*
+  -> {"action":{"type":"block"},"condition":{"initiatorDomains":["site.example"],"urlFilter":"||example.com/a"},"priority":10}
+||example.com/a$domain=~site.*
+  -> DROP domain-negated-entity
+||example.com/a$domain=/site\.example/
+  -> DROP domain-regex
+||example.com/a$from=site.example
+  -> {"action":{"type":"block"},"condition":{"initiatorDomains":["site.example"],"urlFilter":"||example.com/a"},"priority":10}
+||example.com/a$domain=Site.Example
+  -> {"action":{"type":"block"},"condition":{"initiatorDomains":["site.example"],"urlFilter":"||example.com/a"},"priority":10}
+||example.com/a$domain=bücher.example
+  -> {"action":{"type":"block"},"condition":{"initiatorDomains":["xn--bcher-kva.example"],"urlFilter":"||example.com/a"},"priority":10}
+*$script,domain=site.example
+  -> {"action":{"type":"block"},"condition":{"initiatorDomains":["site.example"],"resourceTypes":["script"]},"priority":10}
+*$third-party,domain=site.example
+  -> {"action":{"type":"block"},"condition":{"domainType":"thirdParty","initiatorDomains":["site.example"]},"priority":10}
+*$script,3p,denyallow=cdn.example|gstatic.com,domain=site.example
+  -> {"action":{"type":"block"},"condition":{"domainType":"thirdParty","excludedRequestDomains":["cdn.example","gstatic.com"],"initiatorDomains":["site.example"],"resourceTypes":["script"]},"priority":10}
+*$image,to=img.example|~safe.img.example,domain=site.example
+  -> {"action":{"type":"block"},"condition":{"excludedRequestDomains":["safe.img.example"],"initiatorDomains":["site.example"],"requestDomains":["img.example"],"resourceTypes":["image"]},"priority":10}
+||example.com^$to=other.example
+  -> {"action":{"type":"block"},"condition":{"requestDomains":["other.example"],"urlFilter":"||example.com^"},"priority":10}
+*$permissions=compute-pressure=(),from=~localhost|~127.0.0.1|~[::1]
+  -> {"action":{"responseHeaders":[{"header":"permissions-policy","operation":"append","value":"compute-pressure=()"}],"type":"modifyHeaders"},"condition":{"excludedTopDomains":["127.0.0.1","[::1]","localhost"],"resourceTypes":["main_frame"]},"priority":25}
+  -> {"action":{"responseHeaders":[{"header":"permissions-policy","operation":"append","value":"compute-pressure=()"}],"type":"modifyHeaders"},"condition":{"excludedInitiatorDomains":["127.0.0.1","[::1]","localhost"],"resourceTypes":["sub_frame"]},"priority":25}
+||example.com/api$method=post
+  -> {"action":{"type":"block"},"condition":{"requestMethods":["post"],"urlFilter":"||example.com/api"},"priority":10}
+||example.com/api$method=post|put,xhr
+  -> {"action":{"type":"block"},"condition":{"requestMethods":["post","put"],"resourceTypes":["xmlhttprequest"],"urlFilter":"||example.com/api"},"priority":10}
+||example.com/api$method=~get
+  -> {"action":{"type":"block"},"condition":{"excludedRequestMethods":["get"],"urlFilter":"||example.com/api"},"priority":10}
+||example.com/api$method=bogus
+  -> DROP method-unsupported:bogus
+||example.com/a$header=x-ad-server
+  -> {"action":{"type":"block"},"condition":{"responseHeaders":[{"header":"x-ad-server"}],"urlFilter":"||example.com/a"},"priority":10}
+||example.com/a$header=via:1.1 google
+  -> {"action":{"type":"block"},"condition":{"responseHeaders":[{"header":"via","values":["1.1 google"]}],"urlFilter":"||example.com/a"},"priority":10}
+||example.com/a$header=via:/regex/
+  -> DROP header-value-unsupported
+@@||example.com/ads.js
+  -> {"action":{"type":"allow"},"condition":{"urlFilter":"||example.com/ads.js"},"priority":20}
+@@||example.com^$script
+  -> {"action":{"type":"allow"},"condition":{"requestDomains":["example.com"],"resourceTypes":["script"]},"priority":20}
+@@||example.com^$document
+  -> {"action":{"type":"allowAllRequests"},"condition":{"requestDomains":["example.com"],"resourceTypes":["main_frame","sub_frame"]},"priority":20}
+@@||example.com^$document,script
+  -> {"action":{"type":"allow"},"condition":{"requestDomains":["example.com"],"resourceTypes":["script"]},"priority":20}
+  -> {"action":{"type":"allowAllRequests"},"condition":{"requestDomains":["example.com"],"resourceTypes":["main_frame","sub_frame"]},"priority":20}
+@@||example.com^$doc,domain=site.example
+  -> {"action":{"type":"allowAllRequests"},"condition":{"requestDomains":["example.com"],"resourceTypes":["main_frame"],"topDomains":["site.example"]},"priority":20}
+  -> {"action":{"type":"allowAllRequests"},"condition":{"initiatorDomains":["site.example"],"requestDomains":["example.com"],"resourceTypes":["sub_frame"]},"priority":20}
+@@/adbanner.$domain=site.example
+  -> {"action":{"type":"allow"},"condition":{"initiatorDomains":["site.example"],"urlFilter":"/adbanner."},"priority":20}
+@@||example.com/a$third-party
+  -> {"action":{"type":"allow"},"condition":{"domainType":"thirdParty","urlFilter":"||example.com/a"},"priority":20}
+@@||example.com^$important
+  -> DROP important-exception
+@@||example.com^$elemhide
+  -> COSMETIC-OFF {"hosts":["example.com"],"kind":"elemhide"}
+@@||example.com^$generichide
+  -> COSMETIC-OFF {"hosts":["example.com"],"kind":"generichide"}
+@@||example.com^$ghide
+  -> COSMETIC-OFF {"hosts":["example.com"],"kind":"generichide"}
+@@||example.com^$specifichide
+  -> COSMETIC-OFF {"hosts":["example.com"],"kind":"specifichide"}
+@@||example.com^$genericblock
+  -> DROP option-unsupported:genericblock
+@@*$image,domain=site.example
+  -> {"action":{"type":"allow"},"condition":{"initiatorDomains":["site.example"],"resourceTypes":["image"]},"priority":20}
+||example.com/a$important,script
+  -> {"action":{"type":"block"},"condition":{"resourceTypes":["script"],"urlFilter":"||example.com/a"},"priority":30}
+||example.com^$important,third-party
+  -> {"action":{"type":"block"},"condition":{"domainType":"thirdParty","requestDomains":["example.com"]},"priority":30}
+||example.com/gtm.js$script,redirect=googletagmanager_gtm.js
+  -> {"action":{"type":"block"},"condition":{"resourceTypes":["script"],"urlFilter":"||example.com/gtm.js"},"priority":10}
+  -> {"action":{"redirect":{"extensionPath":"/war/google-analytics_analytics.js"},"type":"redirect"},"condition":{"resourceTypes":["script"],"urlFilter":"||example.com/gtm.js"},"priority":11}
+||example.com/ga.js$script,redirect=google-analytics_analytics.js,domain=site.example
+  -> {"action":{"type":"block"},"condition":{"initiatorDomains":["site.example"],"resourceTypes":["script"],"urlFilter":"||example.com/ga.js"},"priority":10}
+  -> {"action":{"redirect":{"extensionPath":"/war/google-analytics_analytics.js"},"type":"redirect"},"condition":{"initiatorDomains":["site.example"],"resourceTypes":["script"],"urlFilter":"||example.com/ga.js"},"priority":11}
+||example.com/pixel$image,redirect=1x1.gif
+  -> {"action":{"type":"block"},"condition":{"resourceTypes":["image"],"urlFilter":"||example.com/pixel"},"priority":10}
+  -> {"action":{"redirect":{"extensionPath":"/war/1x1.gif"},"type":"redirect"},"condition":{"resourceTypes":["image"],"urlFilter":"||example.com/pixel"},"priority":11}
+||example.com/pixel$redirect=1x1.gif
+  -> {"action":{"type":"block"},"condition":{"urlFilter":"||example.com/pixel"},"priority":10}
+  -> {"action":{"redirect":{"extensionPath":"/war/1x1.gif"},"type":"redirect"},"condition":{"resourceTypes":["image"],"urlFilter":"||example.com/pixel"},"priority":11}
+||example.com/x$xhr,redirect=nooptext
+  -> {"action":{"type":"block"},"condition":{"resourceTypes":["xmlhttprequest"],"urlFilter":"||example.com/x"},"priority":10}
+  -> {"action":{"redirect":{"extensionPath":"/war/noop.txt"},"type":"redirect"},"condition":{"resourceTypes":["xmlhttprequest"],"urlFilter":"||example.com/x"},"priority":11}
+||example.com/x$script,redirect=noopjs:10
+  -> {"action":{"type":"block"},"condition":{"resourceTypes":["script"],"urlFilter":"||example.com/x"},"priority":10}
+  -> {"action":{"redirect":{"extensionPath":"/war/noop.js"},"type":"redirect"},"condition":{"resourceTypes":["script"],"urlFilter":"||example.com/x"},"priority":11}
+||example.com/x$script,important,redirect=noopjs
+  -> {"action":{"type":"block"},"condition":{"resourceTypes":["script"],"urlFilter":"||example.com/x"},"priority":30}
+  -> {"action":{"redirect":{"extensionPath":"/war/noop.js"},"type":"redirect"},"condition":{"resourceTypes":["script"],"urlFilter":"||example.com/x"},"priority":31}
+||example.com/x$image,redirect=noopjs
+  -> {"action":{"type":"block"},"condition":{"resourceTypes":["image"],"urlFilter":"||example.com/x"},"priority":10}
+||example.com/x$redirect=unknown-resource.js
+  -> DROP redirect-resource-unknown:unknown-resource.js
+||example.com/x$script,redirect-rule=noopjs
+  -> DROP redirect-rule
+@@||example.com/x$redirect-rule
+  -> DROP redirect-rule
+@@||example.com/x$redirect
+  -> DROP redirect-exception
+||example.com/x$empty
+  -> DROP redirect-resource-unknown:empty
+||example.com/x$redirect=none:5
+  -> DROP redirect-resource-unknown:none:5
+$removeparam=utm_source
+  -> {"action":{"redirect":{"transform":{"queryTransform":{"removeParams":["utm_source"]}}},"type":"redirect"},"condition":{"isUrlFilterCaseSensitive":true,"resourceTypes":["main_frame","sub_frame","xmlhttprequest"],"urlFilter":"&utm_source="},"priority":25}
+  -> {"action":{"redirect":{"transform":{"queryTransform":{"removeParams":["utm_source"]}}},"type":"redirect"},"condition":{"isUrlFilterCaseSensitive":true,"resourceTypes":["main_frame","sub_frame","xmlhttprequest"],"urlFilter":"?utm_source="},"priority":25}
+$removeparam=fbclid
+  -> {"action":{"redirect":{"transform":{"queryTransform":{"removeParams":["fbclid"]}}},"type":"redirect"},"condition":{"isUrlFilterCaseSensitive":true,"resourceTypes":["main_frame","sub_frame","xmlhttprequest"],"urlFilter":"&fbclid="},"priority":25}
+  -> {"action":{"redirect":{"transform":{"queryTransform":{"removeParams":["fbclid"]}}},"type":"redirect"},"condition":{"isUrlFilterCaseSensitive":true,"resourceTypes":["main_frame","sub_frame","xmlhttprequest"],"urlFilter":"?fbclid="},"priority":25}
+$removeparam=gclid,domain=site.example
+  -> {"action":{"redirect":{"transform":{"queryTransform":{"removeParams":["gclid"]}}},"type":"redirect"},"condition":{"isUrlFilterCaseSensitive":true,"resourceTypes":["main_frame"],"topDomains":["site.example"],"urlFilter":"&gclid="},"priority":25}
+  -> {"action":{"redirect":{"transform":{"queryTransform":{"removeParams":["gclid"]}}},"type":"redirect"},"condition":{"initiatorDomains":["site.example"],"isUrlFilterCaseSensitive":true,"resourceTypes":["sub_frame","xmlhttprequest"],"urlFilter":"&gclid="},"priority":25}
+  -> {"action":{"redirect":{"transform":{"queryTransform":{"removeParams":["gclid"]}}},"type":"redirect"},"condition":{"isUrlFilterCaseSensitive":true,"resourceTypes":["main_frame"],"topDomains":["site.example"],"urlFilter":"?gclid="},"priority":25}
+  -> {"action":{"redirect":{"transform":{"queryTransform":{"removeParams":["gclid"]}}},"type":"redirect"},"condition":{"initiatorDomains":["site.example"],"isUrlFilterCaseSensitive":true,"resourceTypes":["sub_frame","xmlhttprequest"],"urlFilter":"?gclid="},"priority":25}
+||example.com^$removeparam=ref
+  -> {"action":{"redirect":{"transform":{"queryTransform":{"removeParams":["ref"]}}},"type":"redirect"},"condition":{"isUrlFilterCaseSensitive":true,"requestDomains":["example.com"],"resourceTypes":["main_frame","sub_frame","xmlhttprequest"],"urlFilter":"&ref="},"priority":25}
+  -> {"action":{"redirect":{"transform":{"queryTransform":{"removeParams":["ref"]}}},"type":"redirect"},"condition":{"isUrlFilterCaseSensitive":true,"requestDomains":["example.com"],"resourceTypes":["main_frame","sub_frame","xmlhttprequest"],"urlFilter":"?ref="},"priority":25}
+||example.com^$removeparam
+  -> {"action":{"redirect":{"transform":{"query":""}},"type":"redirect"},"condition":{"isUrlFilterCaseSensitive":true,"requestDomains":["example.com"],"resourceTypes":["main_frame","sub_frame","xmlhttprequest"],"urlFilter":"?"},"priority":25}
+$removeparam=/^utm_/
+  -> DROP removeparam-regex
+$removeparam=~keep
+  -> DROP removeparam-negated
+||example.com/path?$removeparam=ref
+  -> DROP removeparam-with-pattern
+$queryprune=utm_campaign
+  -> {"action":{"redirect":{"transform":{"queryTransform":{"removeParams":["utm_campaign"]}}},"type":"redirect"},"condition":{"isUrlFilterCaseSensitive":true,"resourceTypes":["main_frame","sub_frame","xmlhttprequest"],"urlFilter":"&utm_campaign="},"priority":25}
+  -> {"action":{"redirect":{"transform":{"queryTransform":{"removeParams":["utm_campaign"]}}},"type":"redirect"},"condition":{"isUrlFilterCaseSensitive":true,"resourceTypes":["main_frame","sub_frame","xmlhttprequest"],"urlFilter":"?utm_campaign="},"priority":25}
+$removeparam=cid,xhr
+  -> {"action":{"redirect":{"transform":{"queryTransform":{"removeParams":["cid"]}}},"type":"redirect"},"condition":{"isUrlFilterCaseSensitive":true,"resourceTypes":["xmlhttprequest"],"urlFilter":"&cid="},"priority":25}
+  -> {"action":{"redirect":{"transform":{"queryTransform":{"removeParams":["cid"]}}},"type":"redirect"},"condition":{"isUrlFilterCaseSensitive":true,"resourceTypes":["xmlhttprequest"],"urlFilter":"?cid="},"priority":25}
+$removeparam=x*y
+  -> DROP removeparam-invalid
+||example.com^$csp=script-src 'self' * 'unsafe-inline'
+  -> {"action":{"responseHeaders":[{"header":"content-security-policy","operation":"append","value":"script-src 'self' * 'unsafe-inline'"}],"type":"modifyHeaders"},"condition":{"requestDomains":["example.com"],"resourceTypes":["main_frame","sub_frame"]},"priority":25}
+||example.com^$csp=worker-src 'none',subdocument
+  -> {"action":{"responseHeaders":[{"header":"content-security-policy","operation":"append","value":"worker-src 'none'"}],"type":"modifyHeaders"},"condition":{"requestDomains":["example.com"],"resourceTypes":["sub_frame"]},"priority":25}
+||example.com^$csp=default-src 'self'\, img-src *
+  -> {"action":{"responseHeaders":[{"header":"content-security-policy","operation":"append","value":"default-src 'self', img-src *"}],"type":"modifyHeaders"},"condition":{"requestDomains":["example.com"],"resourceTypes":["main_frame","sub_frame"]},"priority":25}
+*$csp=script-src 'none',domain=site.example
+  -> {"action":{"responseHeaders":[{"header":"content-security-policy","operation":"append","value":"script-src 'none'"}],"type":"modifyHeaders"},"condition":{"resourceTypes":["main_frame"],"topDomains":["site.example"]},"priority":25}
+  -> {"action":{"responseHeaders":[{"header":"content-security-policy","operation":"append","value":"script-src 'none'"}],"type":"modifyHeaders"},"condition":{"initiatorDomains":["site.example"],"resourceTypes":["sub_frame"]},"priority":25}
+||example.com^$csp
+  -> DROP csp-without-value
+*$permissions=browsing-topics=()|interest-cohort=(),domain=site.example
+  -> {"action":{"responseHeaders":[{"header":"permissions-policy","operation":"append","value":"browsing-topics=(), interest-cohort=()"}],"type":"modifyHeaders"},"condition":{"resourceTypes":["main_frame"],"topDomains":["site.example"]},"priority":25}
+  -> {"action":{"responseHeaders":[{"header":"permissions-policy","operation":"append","value":"browsing-topics=(), interest-cohort=()"}],"type":"modifyHeaders"},"condition":{"initiatorDomains":["site.example"],"resourceTypes":["sub_frame"]},"priority":25}
+||example.com^$csp=x,image
+  -> DROP header-modifier-no-document-types
+||example.com^$strict1p
+  -> DROP option-unsupported:strict1p
+||example.com^$strict3p
+  -> DROP option-unsupported:strict3p
+||example.com^$replace=/ads/xx/
+  -> DROP option-unsupported:replace
+||example.com^$urltransform=/a/b/
+  -> DROP option-unsupported:urltransform
+||example.com^$urlskip=?url
+  -> DROP option-unsupported:urlskip
+||example.com^$ipaddress=10.0.0.1
+  -> DROP option-unsupported:ipaddress
+||example.com^$cname
+  -> DROP option-unsupported:cname
+||example.com^$genericblock
+  -> DROP option-unsupported:genericblock
+||example.com^$sitekey=abc
+  -> DROP option-unsupported:sitekey
+||example.com^$unknownoption
+  -> DROP option-unsupported:unknownoption
+||example.com^$_,script
+  -> {"action":{"type":"block"},"condition":{"requestDomains":["example.com"],"resourceTypes":["script"]},"priority":10}
+||example.com^$script,reason=Tracking
+  -> {"action":{"type":"block"},"condition":{"requestDomains":["example.com"],"resourceTypes":["script"]},"priority":10}
+||example.com^$redirect=noopjs,removeparam=x
+  -> DROP multiple-modifiers
+##.ad-banner
+  -> HIDE {"exception":false,"hosts":{},"procedural":false,"selector":".ad-banner"}
+##div[id^="google_ads_"]
+  -> HIDE {"exception":false,"hosts":{},"procedural":false,"selector":"div[id^=\"google_ads_\"]"}
+example.com##.sponsored
+  -> HIDE {"exception":false,"hosts":{"include":["example.com"]},"procedural":false,"selector":".sponsored"}
+example.com,~sub.example.com##.ad
+  -> HIDE {"exception":false,"hosts":{"exclude":["sub.example.com"],"include":["example.com"]},"procedural":false,"selector":".ad"}
+example.com,google.*##.ad
+  -> HIDE {"exception":false,"hosts":{"include":["example.com","google.*"]},"procedural":false,"selector":".ad"}
+example.com#@#.ad-banner
+  -> HIDE {"exception":true,"hosts":{"include":["example.com"]},"procedural":false,"selector":".ad-banner"}
+#@#.ad-banner
+  -> HIDE {"exception":true,"hosts":{},"procedural":false,"selector":".ad-banner"}
+youtube.com###contents > ytd-rich-item-renderer:has(> ytd-ad-slot-renderer)
+  -> HIDE {"exception":false,"hosts":{"include":["youtube.com"]},"procedural":false,"selector":"#contents > ytd-rich-item-renderer:has(> ytd-ad-slot-renderer)"}
+youtube.com##.ytd-section-list-renderer > ytd-search-pyv-renderer
+  -> HIDE {"exception":false,"hosts":{"include":["youtube.com"]},"procedural":false,"selector":".ytd-section-list-renderer > ytd-search-pyv-renderer"}
+example.com##div:has-text(Sponsored)
+  -> HIDE {"exception":false,"hosts":{"include":["example.com"]},"procedural":true,"selector":"div:has-text(Sponsored)"}
+example.com#?#.post:has(> .label:has-text(/^Ad$/))
+  -> HIDE {"exception":false,"hosts":{"include":["example.com"]},"procedural":true,"selector":".post:has(> .label:has-text(/^Ad$/))"}
+example.com##.box:upward(2)
+  -> HIDE {"exception":false,"hosts":{"include":["example.com"]},"procedural":true,"selector":".box:upward(2)"}
+example.com##.modal:remove()
+  -> HIDE {"action":{"type":"remove"},"exception":false,"hosts":{"include":["example.com"]},"procedural":false,"selector":".modal"}
+example.com##body:style(overflow: auto !important)
+  -> HIDE {"action":{"declarations":"overflow: auto !important","type":"style"},"exception":false,"hosts":{"include":["example.com"]},"procedural":false,"selector":"body"}
+example.com##a.out:remove-attr(onclick)
+  -> HIDE {"action":{"name":"onclick","type":"removeAttr"},"exception":false,"hosts":{"include":["example.com"]},"procedural":false,"selector":"a.out"}
+example.com##.x:style(background: url(evil))
+  -> DROP cosmetic-style-unsafe
+##div:has-text(ad)
+  -> DROP cosmetic-generic-procedural
+example.com##a{} body
+  -> DROP cosmetic-selector-invalid
+/regex/##.ad
+  -> DROP cosmetic-domain-unsupported
+example.com#$#body { overflow: auto }
+  -> DROP adguard-css-injection
+example.com#%#window.x = 1
+  -> DROP adguard-javascript
+example.com##^script:has-text(ad)
+  -> DROP html-filter
+youtube.com##+js(set, ytInitialPlayerResponse.adPlacements, undefined)
+  -> SCRIPTLET {"args":["set","ytInitialPlayerResponse.adPlacements","undefined"],"exception":false,"hosts":{"include":["youtube.com"]}}
+youtube.com##+js(json-prune, playerResponse.adPlacements playerResponse.playerAds adPlacements playerAds)
+  -> SCRIPTLET {"args":["json-prune","playerResponse.adPlacements playerResponse.playerAds adPlacements playerAds"],"exception":false,"hosts":{"include":["youtube.com"]}}
+www.youtube.com##+js(trusted-rpfr, '"adPlacements"', '"no_ads"', player?)
+  -> SCRIPTLET {"args":["trusted-rpfr","\"adPlacements\"","\"no_ads\"","player?"],"exception":false,"hosts":{"include":["www.youtube.com"]}}
+www.youtube.com##+js(trusted-replace-xhr-response, /"adPlacements.*?([A-Z]"\}|"\}{2\,4})\}\]\,/, , /\/player(?:\?.+)?$/)
+  -> SCRIPTLET {"args":["trusted-replace-xhr-response","/\"adPlacements.*?([A-Z]\"\\}|\"\\}{2,4})\\}\\],/","","/\\/player(?:\\?.+)?$/"],"exception":false,"hosts":{"include":["www.youtube.com"]}}
+www.youtube.com##+js(json-prune-fetch-response, adPlacements adSlots, , propsToMatch, /\/player(\?|$)/)
+  -> SCRIPTLET {"args":["json-prune-fetch-response","adPlacements adSlots","","propsToMatch","/\\/player(\\?|$)/"],"exception":false,"hosts":{"include":["www.youtube.com"]}}
+example.com##+js(set-constant.js, canRunAds, true)
+  -> SCRIPTLET {"args":["set-constant","canRunAds","true"],"exception":false,"hosts":{"include":["example.com"]}}
+example.com,~www.example.com##+js(nano-stb)
+  -> SCRIPTLET {"args":["nano-stb"],"exception":false,"hosts":{"exclude":["www.example.com"],"include":["example.com"]}}
+example.com#@#+js(set, canRunAds, true)
+  -> SCRIPTLET {"args":["set","canRunAds","true"],"exception":true,"hosts":{"include":["example.com"]}}
+example.com#@#+js()
+  -> SCRIPTLET {"args":[],"exception":true,"hosts":{"include":["example.com"]}}
+example.com##+js()
+  -> DROP scriptlet-empty
+@@||example.com^$generichide
+  -> COSMETIC-OFF {"hosts":["example.com"],"kind":"generichide"}
+@@*$elemhide,domain=a.example|b.example
+  -> COSMETIC-OFF {"hosts":["a.example","b.example"],"kind":"elemhide"}
+@@||example.com/path$specifichide
+  -> DROP cosmetic-off-pattern
+*
+  -> DROP pattern-matches-everything
+
+  -> (nothing)
+||*.example.com^
+  -> DROP pattern-leading-domain-wildcard
+||example.com^|
+  -> {"action":{"type":"block"},"condition":{"urlFilter":"||example.com^|"},"priority":10}
+||example.com
+  -> {"action":{"type":"block"},"condition":{"urlFilter":"||example.com"},"priority":10}
+|
+  -> DROP pattern-matches-everything
+/wérbung/
+  -> DROP non-ascii
+$script
+  -> DROP pattern-too-broad
+$third-party
+  -> DROP pattern-too-broad
+*$websocket,3p
+  -> DROP pattern-too-broad

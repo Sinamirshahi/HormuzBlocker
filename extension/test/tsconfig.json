@@ -1,0 +1,17 @@
+{
+  "$comment": "Node-side test code: Playwright specs and vitest unit tests. Code passed to page/worker evaluate() runs in the browser, hence the DOM and chrome types.",
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node", "chrome"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "isolatedModules": true,
+    "allowImportingTsExtensions": true,
+    "skipLibCheck": true,
+    "noEmit": true
+  },
+  "include": ["e2e/**/*.ts", "unit/**/*.ts", "../../playwright.config.ts", "../../vitest.config.ts"]
+}

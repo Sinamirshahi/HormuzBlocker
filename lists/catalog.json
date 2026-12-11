@@ -1,0 +1,83 @@
+{
+  "$comment": "Bundled filter lists and the static rulesets they compile into (DESIGN.md sections 6 and 16). Licences checked 2026-12-10. Not bundled: URLhaus (about 200,000 distinct URLs, one rule each; does not fit the rule budget).",
+  "rulesets": [
+    {
+      "id": "core",
+      "title": "Ads and trackers",
+      "description": "uBlock filters, EasyList and EasyPrivacy.",
+      "lists": ["ublock-filters", "easylist", "easyprivacy"],
+      "defaultEnabled": true,
+      "maxRules": 28000,
+      "maxRegex": 800
+    },
+    {
+      "id": "peter-lowe",
+      "title": "Ad and tracking servers (Peter Lowe)",
+      "description": "Hostnames of ad and tracking servers.",
+      "lists": ["peter-lowe"],
+      "defaultEnabled": true,
+      "maxRegex": 0
+    },
+    {
+      "id": "adguard-url-tracking",
+      "title": "Tracking parameters (AdGuard URL Tracking)",
+      "description": "Removes tracking parameters such as utm_source from URLs.",
+      "lists": ["adguard-url-tracking"],
+      "defaultEnabled": false,
+      "maxRegex": 100
+    }
+  ],
+  "lists": [
+    {
+      "id": "ublock-filters",
+      "title": "uBlock filters",
+      "licence": "GPL-3.0",
+      "redistributable": true,
+      "attribution": "uBlock Origin filter list authors (https://github.com/uBlockOrigin/uAssets)",
+      "homepage": "https://github.com/uBlockOrigin/uAssets",
+      "urls": [
+        "https://ublockorigin.github.io/uAssets/filters/filters.txt",
+        "https://ublockorigin.github.io/uAssets/filters/badware.txt",
+        "https://ublockorigin.github.io/uAssets/filters/privacy.txt",
+        "https://ublockorigin.github.io/uAssets/filters/unbreak.txt",
+        "https://ublockorigin.github.io/uAssets/filters/quick-fixes.txt"
+      ]
+    },
+    {
+      "id": "easylist",
+      "title": "EasyList",
+      "licence": "GPL-3.0-or-later OR CC-BY-SA-3.0",
+      "redistributable": true,
+      "attribution": "The EasyList authors (https://easylist.to/)",
+      "homepage": "https://easylist.to/",
+      "urls": ["https://easylist.to/easylist/easylist.txt"]
+    },
+    {
+      "id": "easyprivacy",
+      "title": "EasyPrivacy",
+      "licence": "GPL-3.0-or-later OR CC-BY-SA-3.0",
+      "redistributable": true,
+      "attribution": "The EasyList authors (https://easylist.to/)",
+      "homepage": "https://easylist.to/",
+      "urls": ["https://easylist.to/easylist/easyprivacy.txt"]
+    },
+    {
+      "id": "peter-lowe",
+      "title": "Peter Lowe's Ad and tracking server list",
+      "licence": "McRae GPL v4.r53 (no use that makes anybody money)",
+      "redistributable": false,
+      "attribution": "Peter Lowe (https://pgl.yoyo.org/)",
+      "homepage": "https://pgl.yoyo.org/adservers/",
+      "urls": ["https://pgl.yoyo.org/adservers/serverlist.php?hostformat=adblockplus&showintro=1&mimetype=plaintext"]
+    },
+    {
+      "id": "adguard-url-tracking",
+      "title": "AdGuard URL Tracking filter",
+      "licence": "GPL-3.0",
+      "redistributable": true,
+      "attribution": "AdGuard filter authors (https://github.com/AdguardTeam/AdguardFilters)",
+      "homepage": "https://github.com/AdguardTeam/AdguardFilters",
+      "urls": ["https://filters.adtidy.org/extension/ublock/filters/17.txt"]
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+[workspace]
+resolver = "3"
+members = [
+  "crates/hormuz-filters",
+  "crates/hormuz-dnr",
+  "crates/hormuz-cli",
+  "crates/hormuz-wasm",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+publish = false
+
+[profile.release]
+lto = true
+codegen-units = 1
+
+# The WASM module ships inside the extension: favour size.
+[profile.release.package.hormuz-wasm]
+opt-level = "s"
