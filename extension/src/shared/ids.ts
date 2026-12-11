@@ -20,9 +20,9 @@ export const SYSTEM_RULES = {
   BLOCKADE: { min: 1, max: 9 },
   /** The extension's own list downloads (section 21.2). */
   LIST_FETCH: { min: 10, max: 19 },
-  /** Strict blocking: one rule per enabled ruleset, one for the user's filters (section 8). */
-  STRICT: { min: 20, max: 39 },
-  PRIVACY: { min: 40, max: 999 },
+  /** Strict blocking: one rule for the user's filters, then one per enabled ruleset (Chrome enables at most 50). */
+  STRICT: { min: 20, max: 79 },
+  PRIVACY: { min: 80, max: 999 },
 } as const satisfies Record<string, Range>;
 
 export const SESSION = {

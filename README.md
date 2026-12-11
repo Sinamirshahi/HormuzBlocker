@@ -5,7 +5,7 @@
 A Manifest V3 ad and tracker blocker for Chromium-based browsers (Chrome, Edge, Brave). It compiles the filter lists uBlock Origin uses into the browser's own blocking rules and content scripts, so blocking keeps working with the extension's background worker asleep.
 
 **Status: version 0.1.0 (milestones M0 to M2, M3 part 1, and Full Blockade).** What works:
-- **Network blocking** with uBlock filters, EasyList, EasyPrivacy and Peter Lowe's list. AdGuard URL Tracking is optional.
+- **Network blocking** with uBlock filters, EasyList, EasyPrivacy and Peter Lowe's list. Optional: AdGuard URL Tracking, 27 regional lists (the ones for your browser's languages are switched on at install), cookie notices and other annoyances.
 - **YouTube ads.** Video ads and feed ad cards are blocked the way uBlock Origin and uBO Lite do it. Scriptlets remove the ads from the player's data before YouTube reads it, because the ads come from the same servers as the videos, and cosmetic filters hide the ad slots.
 - **Site-specific hiding** of leftover ad boxes (cosmetic filtering), including uBO's procedural filters.
 - **Modes per site:** the popup's slider sets a site to Off, Basic (blocking only), Standard (blocking, hiding and site fixes; the default) or Complete (plus generic hiding rules that apply to every site). The dashboard sets the default for all sites.

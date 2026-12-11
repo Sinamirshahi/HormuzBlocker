@@ -27,21 +27,36 @@ const REJECTS = path.join(OUT, 'regex-rejects.json');
 const CORE_MAX_RULES = 28_000;
 const DEFAULT_REGEX_MAX = 1_000;
 
-const { values } = parseArgs({ options: { distributable: { type: 'boolean', default: false } } });
+// --check: validate the catalog and print the rulesets and lists a build would
+// contain, without compiling anything. HZ_CATALOG names another catalog file (tests).
+const { values } = parseArgs({ options: { distributable: { type: 'boolean', default: false }, check: { type: 'boolean', default: false } } });
 
-const catalog = JSON.parse(await readFile(path.join(ROOT, 'lists', 'catalog.json'), 'utf8'));
+const catalog = JSON.parse(await readFile(process.env.HZ_CATALOG ?? path.join(ROOT, 'lists', 'catalog.json'), 'utf8'));
 const listsById = new Map(catalog.lists.map((l) => [l.id, l]));
 const fetchIndex = JSON.parse(await readFile(path.join(CACHE, 'index.json'), 'utf8').catch(() => '{}'));
 const listFiles = JSON.parse(await readFile(path.join(CACHE, 'lists.json'), 'utf8').catch(() => '{}'));
+
+// Guards for the catalog (DESIGN.md section 20): Chrome allows 100 declared
+// rulesets; stay under 90 so test rulesets fit. Every list needs a licence.
+if (catalog.rulesets.length > 90) fail(`the catalog declares ${catalog.rulesets.length} rulesets; at most 90 (DESIGN.md section 20)`);
+for (const l of catalog.lists) if (!l.licence) fail(`list ${l.id} has no recorded licence (DESIGN.md section 16)`);
 
 const rulesets = [];
 for (const rs of catalog.rulesets) {
   const lists = rs.lists.map((id) => listsById.get(id)).filter((l) => !values.distributable || l.redistributable);
   if (lists.length === 0) continue;
+  if (values.check) {
+    rulesets.push({ ...rs, lists });
+    continue;
+  }
   for (const l of lists) {
     if (!existsSync(path.join(CACHE, `${l.id}.txt`))) fail(`lists/cache/${l.id}.txt missing; run: npm run fetch-lists`);
   }
   rulesets.push({ ...rs, lists });
+}
+if (values.check) {
+  console.log(JSON.stringify({ rulesets: rulesets.map((r) => ({ id: r.id, lists: r.lists.map((l) => l.id) })) }));
+  process.exit(0);
 }
 
 // Build the CLI.
@@ -112,6 +127,9 @@ const index = {
       title: rs.title,
       description: rs.description,
       defaultEnabled: !!rs.defaultEnabled,
+      group: rs.group ?? 'default',
+      ...(rs.languages?.length ? { languages: rs.languages } : {}),
+      ...(rs.role ? { role: rs.role } : {}),
       rules: s.rules,
       regexRules: s.regexRules,
       unsafeRules: s.unsafeRules,

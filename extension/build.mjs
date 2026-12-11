@@ -34,6 +34,9 @@ const TEST_RULESETS = [
   { id: 'test-smoke', file: 'smoke.json', enabled: true, title: 'Test: smoke', rules: 1, regexRules: 0 },
   // Declares more rules than any browser has left, to test refusal (the file holds 1 rule).
   { id: 'test-huge', file: 'huge.json', enabled: false, title: 'Test: oversized', rules: 400_000, regexRules: 0 },
+  // Regional rulesets for the first run (section 20): one for German, one for French that is too big to fit.
+  { id: 'test-region-de', file: 'region-de.json', enabled: false, title: 'Test: German', rules: 1, regexRules: 0, group: 'regions', languages: ['de'] },
+  { id: 'test-region-fr', file: 'region-fr.json', enabled: false, title: 'Test: French (oversized)', rules: 400_000, regexRules: 0, group: 'regions', languages: ['fr'] },
 ];
 
 const { values } = parseArgs({
@@ -122,10 +125,16 @@ if (isTest) {
   for (const t of TEST_RULESETS) {
     await cp(path.join(FIXTURES, 'rulesets', t.file), path.join(outdir, 'rulesets', 'test', t.file));
     ruleResources.push({ id: t.id, enabled: t.enabled, path: `rulesets/test/${t.file}` });
-    index.rulesets.push({ id: t.id, title: t.title, defaultEnabled: t.enabled, rules: t.rules, regexRules: t.regexRules, lists: [] });
+    index.rulesets.push({ id: t.id, title: t.title, defaultEnabled: t.enabled, rules: t.rules, regexRules: t.regexRules, lists: [], ...(t.group ? { group: t.group } : {}), ...(t.languages ? { languages: t.languages } : {}) });
   }
+  // The cookie-notice fixture, compiled like a bundled list (the welcome panel's question, section 20).
+  const cookies = compileFixture('test-cookies');
+  await cp(path.join(TEST_RULESETS_OUT, 'dnr', 'test-cookies.json'), path.join(outdir, 'rulesets', 'test', 'test-cookies.json'));
+  ruleResources.push({ id: 'test-cookies', enabled: false, path: 'rulesets/test/test-cookies.json' });
+  index.rulesets.push({ id: 'test-cookies', title: 'Test: cookie notices', defaultEnabled: false, rules: cookies.rules, regexRules: cookies.regexRules, lists: [], group: 'annoyances', role: 'cookies' });
+  contentSources.push({ id: 'test-cookies', content: JSON.parse(await readFile(path.join(TEST_RULESETS_OUT, 'content', 'test-cookies.json'), 'utf8')) });
   // The cosmetic and scriptlet fixture list, compiled like a bundled list.
-  const fixture = compileTestContent();
+  const fixture = compileFixture('test-content');
   await cp(path.join(TEST_RULESETS_OUT, 'dnr', 'test-content.json'), path.join(outdir, 'rulesets', 'test', 'test-content.json'));
   ruleResources.push({ id: 'test-content', enabled: true, path: 'rulesets/test/test-content.json' });
   index.rulesets.push({ id: 'test-content', title: 'Test: content', defaultEnabled: true, rules: fixture.rules, regexRules: fixture.regexRules, lists: [] });
@@ -202,18 +211,18 @@ if (scriptlets.dropped.length) {
   console.warn(`build: ${scriptlets.dropped.length} scriptlet filters not packaged:`, reasons);
 }
 
-/** Compiles extension/test/fixtures/lists/test-content.txt with hormuz-cli. */
-function compileTestContent() {
+/** Compiles extension/test/fixtures/lists/<id>.txt with hormuz-cli into the test ruleset <id>. */
+function compileFixture(id) {
   execFileSync('cargo', ['build', '--release', '-q', '-p', 'hormuz-cli'], { cwd: ROOT, stdio: 'inherit' });
   const meta = JSON.parse(execFileSync('cargo', ['metadata', '--format-version', '1', '--no-deps'], { cwd: ROOT, encoding: 'utf8' }));
   const cli = path.join(meta.target_directory, 'release', process.platform === 'win32' ? 'hormuz-cli.exe' : 'hormuz-cli');
   const spec = {
     outDir: TEST_RULESETS_OUT,
     resources: path.join(EXT, 'src', 'war', 'resources.json'),
-    rulesets: [{ id: 'test-content', lists: [{ id: 'test-content', path: path.join(FIXTURES, 'lists', 'test-content.txt') }], trusted: true }],
+    rulesets: [{ id, lists: [{ id, path: path.join(FIXTURES, 'lists', `${id}.txt`) }], trusted: true }],
   };
   mkdirSync(TEST_RULESETS_OUT, { recursive: true });
-  const specPath = path.join(TEST_RULESETS_OUT, 'spec.json');
+  const specPath = path.join(TEST_RULESETS_OUT, `spec-${id}.json`);
   writeFileSync(specPath, JSON.stringify(spec));
   execFileSync(cli, ['build', specPath], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
   const summary = JSON.parse(readFileSync(path.join(TEST_RULESETS_OUT, 'summary.json'), 'utf8'));

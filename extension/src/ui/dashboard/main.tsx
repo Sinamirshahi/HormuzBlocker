@@ -8,9 +8,10 @@ import { DEFAULT_MODES, defaultMode, modeOf, switchesFor } from '../../shared/mo
 import { desiredRulesets } from '../../sw/desired.ts';
 import { num, t } from '../i18n.ts';
 import { MyFilters } from './filters.tsx';
+import { Welcome } from './welcome.tsx';
 import { ListUpdates, needsAttention } from './updates.tsx';
 
-type Tab = 'lists' | 'filters' | 'sites' | 'about';
+type Tab = 'welcome' | 'lists' | 'filters' | 'sites' | 'about';
 
 function useStorageVersion(): number {
   const [v, setV] = useState(0);
@@ -78,7 +79,13 @@ function Lists({ index, status, version }: { index: RulesetIndex; status: Reconc
         </p>
       ))}
       {status?.error && <p class="error">{t('statusError', status.error)}</p>}
-      {declared.map(({ id }) => {
+      {GROUPS.map((group) => {
+        const ids = declared.map((d) => d.id).filter((id) => (index.rulesets.find((r) => r.id === id)?.group ?? 'default') === group);
+        if (!ids.length) return null;
+        return (
+          <div class="group" key={group} data-group={group}>
+            <h2>{t(`group_${group}`)}</h2>
+            {ids.map((id) => {
         const info = index.rulesets.find((r) => r.id === id);
         return (
           <div class="ruleset" key={id} data-ruleset={id}>
@@ -86,6 +93,7 @@ function Lists({ index, status, version }: { index: RulesetIndex; status: Reconc
             <label for={`rs-${id}`}>
               <h3>{info?.title ?? id}</h3>
               {info?.description && <p class="muted">{info.description}</p>}
+              {info?.languages?.length ? <p class="muted">{t('rulesetLanguages', info.languages.join(', '))}</p> : null}
               {info && <p class="muted">{t('rulesetCounts', num(info.rules), num(info.regexRules), num(info.dropped))}</p>}
               {info && (info.cosmeticFilters || info.scriptletFilters) ? <p class="muted">{t('rulesetContent', num(info.cosmeticFilters), num(info.scriptletFilters))}</p> : null}
               {info?.genericCosmeticFilters ? <p class="muted">{t('rulesetGeneric', num(info.genericCosmeticFilters))}</p> : null}
@@ -109,10 +117,15 @@ function Lists({ index, status, version }: { index: RulesetIndex; status: Reconc
             </label>
           </div>
         );
+            })}
+          </div>
+        );
       })}
     </section>
   );
 }
+
+const GROUPS = ['default', 'privacy', 'annoyances', 'regions'] as const;
 
 function SitesTab({ version }: { version: number }) {
   const [sites, setSites] = useState<Sites>({});
@@ -277,7 +290,7 @@ function BlockadeBanner({ version }: { version: number }) {
 
 function Dashboard() {
   const initial = (location.hash.slice(1) as Tab) || 'lists';
-  const [tab, setTab] = useState<Tab>(['lists', 'filters', 'sites', 'about'].includes(initial) ? initial : 'lists');
+  const [tab, setTab] = useState<Tab>(['welcome', 'lists', 'filters', 'sites', 'about'].includes(initial) ? initial : 'lists');
   const [index, setIndex] = useState<RulesetIndex>({ rulesets: [] });
   const [status, setStatus] = useState<ReconcilerStatus | undefined>();
   const [attention, setAttention] = useState(false);
@@ -312,6 +325,7 @@ function Dashboard() {
           </button>
         ))}
       </nav>
+      {tab === 'welcome' && <Welcome index={index} onDone={() => setTab('lists')} />}
       {tab === 'lists' && <Lists index={index} status={status} version={version} />}
       {tab === 'filters' && <MyFilters version={version} />}
       {tab === 'sites' && <SitesTab version={version} />}

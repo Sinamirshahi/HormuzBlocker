@@ -85,6 +85,7 @@ Environment variables are shown in bash syntax (PowerShell: `$env:NAME='value'; 
 | Browser facts behind list updates (results in `docs/VERIFIED.md`, "List updates") | `node scripts/m4/update-probe.mjs` |
 | How much the core lists change over time (results in `docs/VERIFIED.md`, "List updates") | `node scripts/m4/measure-drift.mjs` |
 | Live list update against the real list servers | `node scripts/m4/check-list-update.mjs dist` |
+| Re-import the regional and annoyance lists from uBO's catalog at the vendored commit (reads each list's licence) | `node scripts/import-ubo-catalog.mjs` |
 
 End-to-end tests run headless in Playwright's bundled Chromium with fresh profiles, each loading a private copy of the extension folder. Read the "Testing notes" at the end of `docs/VERIFIED.md` before writing new ones.
 
@@ -110,6 +111,8 @@ After M4u (2026-12-11): `npm test` passes (65 unit tests and the Rust tests), `n
 
 After the rest of M3 (2026-12-11): `npm test` passes (69 unit tests and the Rust tests), `npm run test:e2e` 100 passed, 7 skipped.
 
+After Lists (2026-12-11): `npm test` passes (74 unit tests and the Rust tests), `npm run test:e2e` 104 passed, 7 skipped.
+
 The move to Linux:
 - The vendored uBO files arrived with Windows line endings (CRLF), from a Windows git checkout. They were re-vendored at the same commit (`npm run vendor-ubo -- --commit 81f8231aa46a9147121b190c364fb644831f1c19`). The content is unchanged and no file has CRLF line endings now.
 - The cross-browser check on Linux matches Windows (`docs/VERIFIED.md`, "Linux re-check").
@@ -124,7 +127,7 @@ Next, in the build order of `docs/ROADMAP.md` (changed 2026-12-11 at the owner's
 2. ~~**M4b, Page tools**~~ done 2026-12-11: right-click "Block element…", picker, zapper, shortcuts, undo.
 3. ~~**M4u, List updates**~~ done 2026-12-11: automatic and "Update now" in the Lists tab; `npm run update-lists` for a fresh build.
 4. ~~**The rest of M3**~~ done 2026-12-11: generic hiding (Complete mode), the per-site switches and the popup's mode slider, strict blocking with a warning page.
-5. **Lists:** regional and annoyance lists, first-run selection (section 20; one [VERIFY] to settle first).
+5. ~~**Lists**~~ done 2026-12-11: 27 regional and 2 annoyance rulesets from uBO's catalog, first-run selection by language, the welcome panel.
 6. **M4c, Reveal.**
 7. **M4d:** subscribed lists, budget planner.
 8. **M5** to **M8**.

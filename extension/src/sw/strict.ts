@@ -55,10 +55,14 @@ export async function strictRules(settings: Settings, rulesets: string[], enable
   if (settings.strictBlocking === false) return [];
   const exempt = [...new Set(settings.strictExempt ?? [])].sort();
   const out: Rule[] = [];
-  for (const [i, id] of rulesets.entries()) {
-    if (!enabled.includes(id) || SYSTEM_RULES.STRICT.min + 1 + i > SYSTEM_RULES.STRICT.max) continue;
+  // Ids by position among the enabled rulesets, in the manifest's order: at
+  // most 50 are enabled at once, and the range has room for 59.
+  const on = rulesets.filter((id) => enabled.includes(id));
+  for (const [i, id] of on.entries()) {
+    const ruleId = SYSTEM_RULES.STRICT.min + 1 + i;
+    if (ruleId > SYSTEM_RULES.STRICT.max) throw new Error(`strict blocking: more than ${SYSTEM_RULES.STRICT.max - SYSTEM_RULES.STRICT.min} enabled rulesets`);
     const hosts = updated.get(id) ?? (await packagedHosts(id));
-    if (hosts.length) out.push(rule(SYSTEM_RULES.STRICT.min + 1 + i, STRICT, hosts, exempt, id));
+    if (hosts.length) out.push(rule(ruleId, STRICT, hosts, exempt, id));
   }
   const mine = strictHosts(userRules);
   if (mine.length) out.push(rule(SYSTEM_RULES.STRICT.min, USER_OFFSET + STRICT, mine, exempt, 'user'));

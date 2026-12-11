@@ -5,26 +5,464 @@
       "id": "core",
       "title": "Ads and trackers",
       "description": "uBlock filters, EasyList and EasyPrivacy.",
-      "lists": ["ublock-filters", "easylist", "easyprivacy"],
+      "lists": [
+        "ublock-filters",
+        "easylist",
+        "easyprivacy"
+      ],
       "defaultEnabled": true,
       "maxRules": 28000,
-      "maxRegex": 800
+      "maxRegex": 800,
+      "group": "default"
     },
     {
       "id": "peter-lowe",
       "title": "Ad and tracking servers (Peter Lowe)",
       "description": "Hostnames of ad and tracking servers.",
-      "lists": ["peter-lowe"],
+      "lists": [
+        "peter-lowe"
+      ],
       "defaultEnabled": true,
-      "maxRegex": 0
+      "maxRegex": 0,
+      "group": "default"
     },
     {
       "id": "adguard-url-tracking",
       "title": "Tracking parameters (AdGuard URL Tracking)",
       "description": "Removes tracking parameters such as utm_source from URLs.",
-      "lists": ["adguard-url-tracking"],
+      "lists": [
+        "adguard-url-tracking"
+      ],
       "defaultEnabled": false,
-      "maxRegex": 100
+      "maxRegex": 100,
+      "group": "privacy"
+    },
+    {
+      "id": "region-alb-0",
+      "title": "Adblock List for Albania",
+      "description": "Ads on sites in sq.",
+      "lists": [
+        "ubo-alb-0"
+      ],
+      "defaultEnabled": false,
+      "group": "regions",
+      "languages": [
+        "sq"
+      ]
+    },
+    {
+      "id": "region-ara-0",
+      "title": "Liste AR",
+      "description": "Ads on sites in ar, kab.",
+      "lists": [
+        "ubo-ara-0"
+      ],
+      "defaultEnabled": false,
+      "group": "regions",
+      "languages": [
+        "ar",
+        "kab"
+      ]
+    },
+    {
+      "id": "region-chn-0",
+      "title": "AdGuard Chinese (中文)",
+      "description": "Ads on sites in ug, zh.",
+      "lists": [
+        "ubo-chn-0"
+      ],
+      "defaultEnabled": false,
+      "group": "regions",
+      "languages": [
+        "ug",
+        "zh"
+      ]
+    },
+    {
+      "id": "region-cze-0",
+      "title": "EasyList Czech and Slovak",
+      "description": "Ads on sites in cs, sk.",
+      "lists": [
+        "ubo-cze-0"
+      ],
+      "defaultEnabled": false,
+      "group": "regions",
+      "languages": [
+        "cs",
+        "sk"
+      ]
+    },
+    {
+      "id": "region-deu-0",
+      "title": "EasyList Germany",
+      "description": "Ads on sites in de, dsb, hsb, lb, rm.",
+      "lists": [
+        "ubo-deu-0"
+      ],
+      "defaultEnabled": false,
+      "group": "regions",
+      "languages": [
+        "de",
+        "dsb",
+        "hsb",
+        "lb",
+        "rm"
+      ]
+    },
+    {
+      "id": "region-est-0",
+      "title": "Eesti saitidele kohandatud filter",
+      "description": "Ads on sites in et.",
+      "lists": [
+        "ubo-est-0"
+      ],
+      "defaultEnabled": false,
+      "group": "regions",
+      "languages": [
+        "et"
+      ]
+    },
+    {
+      "id": "region-fin-0",
+      "title": "Adblock List for Finland",
+      "description": "Ads on sites in fi.",
+      "lists": [
+        "ubo-fin-0"
+      ],
+      "defaultEnabled": false,
+      "group": "regions",
+      "languages": [
+        "fi"
+      ]
+    },
+    {
+      "id": "region-fra-0",
+      "title": "AdGuard Français",
+      "description": "Ads on sites in ar, br, ff, fr, kab, lb, oc, son.",
+      "lists": [
+        "ubo-fra-0"
+      ],
+      "defaultEnabled": false,
+      "group": "regions",
+      "languages": [
+        "ar",
+        "br",
+        "ff",
+        "fr",
+        "kab",
+        "lb",
+        "oc",
+        "son"
+      ]
+    },
+    {
+      "id": "region-grc-0",
+      "title": "Greek AdBlock Filter",
+      "description": "Ads on sites in el.",
+      "lists": [
+        "ubo-grc-0"
+      ],
+      "defaultEnabled": false,
+      "group": "regions",
+      "languages": [
+        "el"
+      ]
+    },
+    {
+      "id": "region-hun-0",
+      "title": "hufilter",
+      "description": "Ads on sites in hu.",
+      "lists": [
+        "ubo-hun-0"
+      ],
+      "defaultEnabled": false,
+      "group": "regions",
+      "languages": [
+        "hu"
+      ]
+    },
+    {
+      "id": "region-idn-0",
+      "title": "ABPindo",
+      "description": "Ads on sites in id, ms.",
+      "lists": [
+        "ubo-idn-0"
+      ],
+      "defaultEnabled": false,
+      "group": "regions",
+      "languages": [
+        "id",
+        "ms"
+      ]
+    },
+    {
+      "id": "region-ind-0",
+      "title": "IndianList",
+      "description": "Ads on sites in as, bn, gu, hi, kn, ml, mr, ne, pa, sat, si, ta, te.",
+      "lists": [
+        "ubo-ind-0"
+      ],
+      "defaultEnabled": false,
+      "group": "regions",
+      "languages": [
+        "as",
+        "bn",
+        "gu",
+        "hi",
+        "kn",
+        "ml",
+        "mr",
+        "ne",
+        "pa",
+        "sat",
+        "si",
+        "ta",
+        "te"
+      ]
+    },
+    {
+      "id": "region-irn-0",
+      "title": "فارسی (Persian)",
+      "description": "Ads on sites in fa, ps, tg.",
+      "lists": [
+        "ubo-irn-0"
+      ],
+      "defaultEnabled": false,
+      "group": "regions",
+      "languages": [
+        "fa",
+        "ps",
+        "tg"
+      ]
+    },
+    {
+      "id": "region-isr-0",
+      "title": "EasyList Hebrew",
+      "description": "Ads on sites in he.",
+      "lists": [
+        "ubo-isr-0"
+      ],
+      "defaultEnabled": false,
+      "group": "regions",
+      "languages": [
+        "he"
+      ]
+    },
+    {
+      "id": "region-jpn-1",
+      "title": "AdGuard Japanese",
+      "description": "Ads on sites in ja.",
+      "lists": [
+        "ubo-jpn-1"
+      ],
+      "defaultEnabled": false,
+      "group": "regions",
+      "languages": [
+        "ja"
+      ]
+    },
+    {
+      "id": "region-kor-1",
+      "title": "한국어 (Korean)",
+      "description": "Ads on sites in ko.",
+      "lists": [
+        "ubo-kor-1"
+      ],
+      "defaultEnabled": false,
+      "group": "regions",
+      "languages": [
+        "ko"
+      ]
+    },
+    {
+      "id": "region-lva-0",
+      "title": "Latvian List",
+      "description": "Ads on sites in lv.",
+      "lists": [
+        "ubo-lva-0"
+      ],
+      "defaultEnabled": false,
+      "group": "regions",
+      "languages": [
+        "lv"
+      ]
+    },
+    {
+      "id": "region-nld-0",
+      "title": "AdGuard Dutch",
+      "description": "Ads on sites in af, fy, nl.",
+      "lists": [
+        "ubo-nld-0"
+      ],
+      "defaultEnabled": false,
+      "group": "regions",
+      "languages": [
+        "af",
+        "fy",
+        "nl"
+      ]
+    },
+    {
+      "id": "region-pol-0",
+      "title": "Oficjalne Polskie Filtry do uBlocka Origin",
+      "description": "Ads on sites in szl, pl, _.",
+      "lists": [
+        "ubo-pol-0"
+      ],
+      "defaultEnabled": false,
+      "group": "regions",
+      "languages": [
+        "szl",
+        "pl",
+        "_"
+      ]
+    },
+    {
+      "id": "region-spa-0",
+      "title": "EasyList Spanish",
+      "description": "Ads on sites in an, ast, ca, cak, es, eu, gl, gn, trs, quz.",
+      "lists": [
+        "ubo-spa-0"
+      ],
+      "defaultEnabled": false,
+      "group": "regions",
+      "languages": [
+        "an",
+        "ast",
+        "ca",
+        "cak",
+        "es",
+        "eu",
+        "gl",
+        "gn",
+        "trs",
+        "quz"
+      ]
+    },
+    {
+      "id": "region-spa-1",
+      "title": "AdGuard Spanish/Portuguese",
+      "description": "Ads on sites in an, ast, ca, cak, es, eu, gl, gn, trs, pt, quz.",
+      "lists": [
+        "ubo-spa-1"
+      ],
+      "defaultEnabled": false,
+      "group": "regions",
+      "languages": [
+        "an",
+        "ast",
+        "ca",
+        "cak",
+        "es",
+        "eu",
+        "gl",
+        "gn",
+        "trs",
+        "pt",
+        "quz"
+      ]
+    },
+    {
+      "id": "region-svn-0",
+      "title": "Slovenian List",
+      "description": "Ads on sites in sl.",
+      "lists": [
+        "ubo-svn-0"
+      ],
+      "defaultEnabled": false,
+      "group": "regions",
+      "languages": [
+        "sl"
+      ]
+    },
+    {
+      "id": "region-swe-1",
+      "title": "Frellwit's Swedish Filter",
+      "description": "Ads on sites in sv.",
+      "lists": [
+        "ubo-swe-1"
+      ],
+      "defaultEnabled": false,
+      "group": "regions",
+      "languages": [
+        "sv"
+      ]
+    },
+    {
+      "id": "region-tha-0",
+      "title": "EasyList Thailand",
+      "description": "Ads on sites in th.",
+      "lists": [
+        "ubo-tha-0"
+      ],
+      "defaultEnabled": false,
+      "group": "regions",
+      "languages": [
+        "th"
+      ]
+    },
+    {
+      "id": "region-tur-0",
+      "title": "AdGuard Turkish",
+      "description": "Ads on sites in tr.",
+      "lists": [
+        "ubo-tur-0"
+      ],
+      "defaultEnabled": false,
+      "group": "regions",
+      "languages": [
+        "tr"
+      ]
+    },
+    {
+      "id": "region-ukr-0",
+      "title": "AdGuard Ukrainian",
+      "description": "Ads on sites in uk.",
+      "lists": [
+        "ubo-ukr-0"
+      ],
+      "defaultEnabled": false,
+      "group": "regions",
+      "languages": [
+        "uk"
+      ]
+    },
+    {
+      "id": "region-vie-1",
+      "title": "ABPVN List",
+      "description": "Ads on sites in vi.",
+      "lists": [
+        "ubo-vie-1"
+      ],
+      "defaultEnabled": false,
+      "group": "regions",
+      "languages": [
+        "vi"
+      ]
+    },
+    {
+      "id": "annoyances-cookies",
+      "title": "Cookie notices",
+      "description": "Hides cookie consent banners and pop-ups.",
+      "lists": [
+        "ubo-ublock-cookies-easylist"
+      ],
+      "defaultEnabled": false,
+      "group": "annoyances",
+      "role": "cookies"
+    },
+    {
+      "id": "annoyances-other",
+      "title": "Other annoyances",
+      "description": "Newsletter pop-ups, notification prompts, chat widgets and other clutter.",
+      "lists": [
+        "ubo-easylist-newsletters",
+        "ubo-easylist-notifications",
+        "ubo-easylist-annoyances",
+        "ubo-easylist-chat"
+      ],
+      "defaultEnabled": false,
+      "group": "annoyances"
     }
   ],
   "lists": [
@@ -50,7 +488,9 @@
       "redistributable": true,
       "attribution": "The EasyList authors (https://easylist.to/)",
       "homepage": "https://easylist.to/",
-      "urls": ["https://easylist.to/easylist/easylist.txt"]
+      "urls": [
+        "https://easylist.to/easylist/easylist.txt"
+      ]
     },
     {
       "id": "easyprivacy",
@@ -59,7 +499,9 @@
       "redistributable": true,
       "attribution": "The EasyList authors (https://easylist.to/)",
       "homepage": "https://easylist.to/",
-      "urls": ["https://easylist.to/easylist/easyprivacy.txt"]
+      "urls": [
+        "https://easylist.to/easylist/easyprivacy.txt"
+      ]
     },
     {
       "id": "peter-lowe",
@@ -68,7 +510,9 @@
       "redistributable": false,
       "attribution": "Peter Lowe (https://pgl.yoyo.org/)",
       "homepage": "https://pgl.yoyo.org/adservers/",
-      "urls": ["https://pgl.yoyo.org/adservers/serverlist.php?hostformat=adblockplus&showintro=1&mimetype=plaintext"]
+      "urls": [
+        "https://pgl.yoyo.org/adservers/serverlist.php?hostformat=adblockplus&showintro=1&mimetype=plaintext"
+      ]
     },
     {
       "id": "adguard-url-tracking",
@@ -77,7 +521,410 @@
       "redistributable": true,
       "attribution": "AdGuard filter authors (https://github.com/AdguardTeam/AdguardFilters)",
       "homepage": "https://github.com/AdguardTeam/AdguardFilters",
-      "urls": ["https://filters.adtidy.org/extension/ublock/filters/17.txt"]
+      "urls": [
+        "https://filters.adtidy.org/extension/ublock/filters/17.txt"
+      ]
+    },
+    {
+      "id": "ubo-alb-0",
+      "title": "Adblock List for Albania",
+      "licence": "Unlicense",
+      "redistributable": true,
+      "attribution": "Adblock List for Albania (https://github.com/AnXh3L0/blocklist)",
+      "homepage": "https://github.com/AnXh3L0/blocklist",
+      "urls": [
+        "https://raw.githubusercontent.com/AnXh3L0/blocklist/master/albanian-easylist-addition/Albania.txt"
+      ],
+      "source": "uBlock Origin assets.json 81f8231aa46a: ALB-0"
+    },
+    {
+      "id": "ubo-ara-0",
+      "title": "Liste AR",
+      "licence": "CC-BY-SA-3.0",
+      "redistributable": true,
+      "attribution": "Liste AR (https://forums.lanik.us/viewforum.php?f=98)",
+      "homepage": "https://forums.lanik.us/viewforum.php?f=98",
+      "urls": [
+        "https://easylist-downloads.adblockplus.org/Liste_AR.txt"
+      ],
+      "source": "uBlock Origin assets.json 81f8231aa46a: ara-0"
+    },
+    {
+      "id": "ubo-chn-0",
+      "title": "AdGuard Chinese (中文)",
+      "licence": "GPL-3.0",
+      "redistributable": true,
+      "attribution": "AdGuard Chinese (中文) (https://github.com/AdguardTeam/AdguardFilters#adguard-filters)",
+      "homepage": "https://github.com/AdguardTeam/AdguardFilters#adguard-filters",
+      "urls": [
+        "https://filters.adtidy.org/extension/ublock/filters/224.txt"
+      ],
+      "source": "uBlock Origin assets.json 81f8231aa46a: CHN-0"
+    },
+    {
+      "id": "ubo-cze-0",
+      "title": "EasyList Czech and Slovak",
+      "licence": "CC-BY-SA-4.0",
+      "redistributable": true,
+      "attribution": "EasyList Czech and Slovak (https://github.com/tomasko126/easylistczechandslovak)",
+      "homepage": "https://github.com/tomasko126/easylistczechandslovak",
+      "urls": [
+        "https://raw.githubusercontent.com/tomasko126/easylistczechandslovak/master/filters.txt"
+      ],
+      "source": "uBlock Origin assets.json 81f8231aa46a: CZE-0"
+    },
+    {
+      "id": "ubo-deu-0",
+      "title": "EasyList Germany",
+      "licence": "GPL-3.0-or-later OR CC-BY-SA-3.0",
+      "redistributable": true,
+      "attribution": "EasyList Germany (https://forums.lanik.us/viewforum.php?f=90)",
+      "homepage": "https://forums.lanik.us/viewforum.php?f=90",
+      "urls": [
+        "https://easylist.to/easylistgermany/easylistgermany.txt"
+      ],
+      "source": "uBlock Origin assets.json 81f8231aa46a: DEU-0"
+    },
+    {
+      "id": "ubo-est-0",
+      "title": "Eesti saitidele kohandatud filter",
+      "licence": "CC0-1.0",
+      "redistributable": true,
+      "attribution": "Eesti saitidele kohandatud filter (https://github.com/sander85/uBO-et)",
+      "homepage": "https://github.com/sander85/uBO-et",
+      "urls": [
+        "https://ubo-et.lepik.io/list.txt"
+      ],
+      "source": "uBlock Origin assets.json 81f8231aa46a: EST-0"
+    },
+    {
+      "id": "ubo-fin-0",
+      "title": "Adblock List for Finland",
+      "licence": "Unlicense",
+      "redistributable": true,
+      "attribution": "Adblock List for Finland (https://github.com/finnish-easylist-addition/finnish-easylist-addition)",
+      "homepage": "https://github.com/finnish-easylist-addition/finnish-easylist-addition",
+      "urls": [
+        "https://raw.githubusercontent.com/finnish-easylist-addition/finnish-easylist-addition/gh-pages/Finland_adb.txt"
+      ],
+      "source": "uBlock Origin assets.json 81f8231aa46a: FIN-0"
+    },
+    {
+      "id": "ubo-fra-0",
+      "title": "AdGuard Français",
+      "licence": "GPL-3.0",
+      "redistributable": true,
+      "attribution": "AdGuard Français (https://github.com/AdguardTeam/AdguardFilters#adguard-filters)",
+      "homepage": "https://github.com/AdguardTeam/AdguardFilters#adguard-filters",
+      "urls": [
+        "https://filters.adtidy.org/extension/ublock/filters/16.txt"
+      ],
+      "source": "uBlock Origin assets.json 81f8231aa46a: FRA-0"
+    },
+    {
+      "id": "ubo-grc-0",
+      "title": "Greek AdBlock Filter",
+      "licence": "CC-BY-SA-4.0",
+      "redistributable": true,
+      "attribution": "Greek AdBlock Filter (https://github.com/kargig/greek-adblockplus-filter)",
+      "homepage": "https://github.com/kargig/greek-adblockplus-filter",
+      "urls": [
+        "https://www.void.gr/kargig/void-gr-filters.txt"
+      ],
+      "source": "uBlock Origin assets.json 81f8231aa46a: GRC-0"
+    },
+    {
+      "id": "ubo-hun-0",
+      "title": "hufilter",
+      "licence": "CC-BY-4.0",
+      "redistributable": true,
+      "attribution": "hufilter (https://github.com/hufilter/hufilter)",
+      "homepage": "https://github.com/hufilter/hufilter",
+      "urls": [
+        "https://cdn.jsdelivr.net/gh/hufilter/hufilter@gh-pages/hufilter-ublock.txt"
+      ],
+      "source": "uBlock Origin assets.json 81f8231aa46a: HUN-0"
+    },
+    {
+      "id": "ubo-idn-0",
+      "title": "ABPindo",
+      "licence": "as stated: https://raw.githubusercontent.com/ABPindo/indonesianadblockrules/master/LICENSE",
+      "redistributable": false,
+      "attribution": "ABPindo (https://github.com/ABPindo/indonesianadblockrules)",
+      "homepage": "https://github.com/ABPindo/indonesianadblockrules",
+      "urls": [
+        "https://raw.githubusercontent.com/ABPindo/indonesianadblockrules/master/subscriptions/abpindo.txt"
+      ],
+      "source": "uBlock Origin assets.json 81f8231aa46a: IDN-0"
+    },
+    {
+      "id": "ubo-ind-0",
+      "title": "IndianList",
+      "licence": "GPL-3.0-or-later OR CC-BY-SA-3.0",
+      "redistributable": true,
+      "attribution": "IndianList (https://github.com/mediumkreation/IndianList)",
+      "homepage": "https://github.com/mediumkreation/IndianList",
+      "urls": [
+        "https://easylist-downloads.adblockplus.org/indianlist.txt"
+      ],
+      "source": "uBlock Origin assets.json 81f8231aa46a: IND-0"
+    },
+    {
+      "id": "ubo-irn-0",
+      "title": "فارسی (Persian)",
+      "licence": "as stated: https://github.com/PersianBlocker/PersianBlocker/blob/main/LICENSE",
+      "redistributable": false,
+      "attribution": "فارسی (Persian) (https://github.com/PersianBlocker/PersianBlocker)",
+      "homepage": "https://github.com/PersianBlocker/PersianBlocker",
+      "urls": [
+        "https://raw.githubusercontent.com/PersianBlocker/PersianBlocker/main/PersianBlocker.txt"
+      ],
+      "source": "uBlock Origin assets.json 81f8231aa46a: IRN-0"
+    },
+    {
+      "id": "ubo-isr-0",
+      "title": "EasyList Hebrew",
+      "licence": "GPL-3.0-or-later OR CC-BY-SA-3.0",
+      "redistributable": true,
+      "attribution": "EasyList Hebrew (https://github.com/easylist/EasyListHebrew)",
+      "homepage": "https://github.com/easylist/EasyListHebrew",
+      "urls": [
+        "https://raw.githubusercontent.com/easylist/EasyListHebrew/master/EasyListHebrew.txt"
+      ],
+      "source": "uBlock Origin assets.json 81f8231aa46a: ISR-0"
+    },
+    {
+      "id": "ubo-jpn-1",
+      "title": "AdGuard Japanese",
+      "licence": "GPL-3.0",
+      "redistributable": true,
+      "attribution": "AdGuard Japanese (https://github.com/AdguardTeam/AdguardFilters#adguard-filters)",
+      "homepage": "https://github.com/AdguardTeam/AdguardFilters#adguard-filters",
+      "urls": [
+        "https://filters.adtidy.org/extension/ublock/filters/7.txt"
+      ],
+      "source": "uBlock Origin assets.json 81f8231aa46a: JPN-1"
+    },
+    {
+      "id": "ubo-kor-1",
+      "title": "한국어 (Korean)",
+      "licence": "as stated: https://github.com/FilteringDev/filterslists-KO/blob/master/LICENSE",
+      "redistributable": false,
+      "attribution": "한국어 (Korean) (https://github.com/FilteringDev/filterslists-KO#filteringdevfilterslists-ko)",
+      "homepage": "https://github.com/FilteringDev/filterslists-KO#filteringdevfilterslists-ko",
+      "urls": [
+        "https://cdn.jsdelivr.net/npm/@filteringdev/filterslists-ko@latest/dist/filterslist-uBlockOrigin-classic.txt"
+      ],
+      "source": "uBlock Origin assets.json 81f8231aa46a: KOR-1"
+    },
+    {
+      "id": "ubo-lva-0",
+      "title": "Latvian List",
+      "licence": "CC-BY-SA-4.0",
+      "redistributable": true,
+      "attribution": "Latvian List (https://github.com/Latvian-List/adblock-latvian)",
+      "homepage": "https://github.com/Latvian-List/adblock-latvian",
+      "urls": [
+        "https://raw.githubusercontent.com/Latvian-List/adblock-latvian/master/lists/latvian-list.txt"
+      ],
+      "source": "uBlock Origin assets.json 81f8231aa46a: LVA-0"
+    },
+    {
+      "id": "ubo-nld-0",
+      "title": "AdGuard Dutch",
+      "licence": "GPL-3.0",
+      "redistributable": true,
+      "attribution": "AdGuard Dutch (https://github.com/AdguardTeam/AdguardFilters#adguard-filters)",
+      "homepage": "https://github.com/AdguardTeam/AdguardFilters#adguard-filters",
+      "urls": [
+        "https://filters.adtidy.org/extension/ublock/filters/8.txt"
+      ],
+      "source": "uBlock Origin assets.json 81f8231aa46a: NLD-0"
+    },
+    {
+      "id": "ubo-pol-0",
+      "title": "Oficjalne Polskie Filtry do uBlocka Origin",
+      "licence": "CC-BY-NC-SA-4.0",
+      "redistributable": false,
+      "attribution": "Oficjalne Polskie Filtry do uBlocka Origin (https://github.com/MajkiIT/polish-ads-filter)",
+      "homepage": "https://github.com/MajkiIT/polish-ads-filter",
+      "urls": [
+        "https://raw.githubusercontent.com/MajkiIT/polish-ads-filter/master/polish-adblock-filters/adblock.txt"
+      ],
+      "source": "uBlock Origin assets.json 81f8231aa46a: POL-0"
+    },
+    {
+      "id": "ubo-spa-0",
+      "title": "EasyList Spanish",
+      "licence": "GPL-3.0-or-later OR CC-BY-SA-3.0",
+      "redistributable": true,
+      "attribution": "EasyList Spanish (https://forums.lanik.us/viewforum.php?f=103)",
+      "homepage": "https://forums.lanik.us/viewforum.php?f=103",
+      "urls": [
+        "https://easylist-downloads.adblockplus.org/easylistspanish.txt"
+      ],
+      "source": "uBlock Origin assets.json 81f8231aa46a: spa-0"
+    },
+    {
+      "id": "ubo-spa-1",
+      "title": "AdGuard Spanish/Portuguese",
+      "licence": "GPL-3.0",
+      "redistributable": true,
+      "attribution": "AdGuard Spanish/Portuguese (https://github.com/AdguardTeam/AdguardFilters#adguard-filters)",
+      "homepage": "https://github.com/AdguardTeam/AdguardFilters#adguard-filters",
+      "urls": [
+        "https://filters.adtidy.org/extension/ublock/filters/9.txt"
+      ],
+      "source": "uBlock Origin assets.json 81f8231aa46a: spa-1"
+    },
+    {
+      "id": "ubo-svn-0",
+      "title": "Slovenian List",
+      "licence": "Unlicense",
+      "redistributable": true,
+      "attribution": "Slovenian List (https://github.com/betterwebleon/slovenian-list)",
+      "homepage": "https://github.com/betterwebleon/slovenian-list",
+      "urls": [
+        "https://raw.githubusercontent.com/betterwebleon/slovenian-list/master/filters.txt"
+      ],
+      "source": "uBlock Origin assets.json 81f8231aa46a: SVN-0"
+    },
+    {
+      "id": "ubo-swe-1",
+      "title": "Frellwit's Swedish Filter",
+      "licence": "GPL-3.0",
+      "redistributable": true,
+      "attribution": "Frellwit's Swedish Filter (https://github.com/lassekongo83/Frellwits-filter-lists)",
+      "homepage": "https://github.com/lassekongo83/Frellwits-filter-lists",
+      "urls": [
+        "https://raw.githubusercontent.com/lassekongo83/Frellwits-filter-lists/master/Frellwits-Swedish-Filter.txt"
+      ],
+      "source": "uBlock Origin assets.json 81f8231aa46a: SWE-1"
+    },
+    {
+      "id": "ubo-tha-0",
+      "title": "EasyList Thailand",
+      "licence": "as stated: https://github.com/easylist-thailand/easylist-thailand/blob/master/LICENSE",
+      "redistributable": false,
+      "attribution": "EasyList Thailand (https://github.com/easylist-thailand/easylist-thailand)",
+      "homepage": "https://github.com/easylist-thailand/easylist-thailand",
+      "urls": [
+        "https://raw.githubusercontent.com/easylist-thailand/easylist-thailand/master/subscription/easylist-thailand.txt"
+      ],
+      "source": "uBlock Origin assets.json 81f8231aa46a: THA-0"
+    },
+    {
+      "id": "ubo-tur-0",
+      "title": "AdGuard Turkish",
+      "licence": "GPL-3.0",
+      "redistributable": true,
+      "attribution": "AdGuard Turkish (https://github.com/AdguardTeam/AdguardFilters#adguard-filters)",
+      "homepage": "https://github.com/AdguardTeam/AdguardFilters#adguard-filters",
+      "urls": [
+        "https://filters.adtidy.org/extension/ublock/filters/13.txt"
+      ],
+      "source": "uBlock Origin assets.json 81f8231aa46a: TUR-0"
+    },
+    {
+      "id": "ubo-ukr-0",
+      "title": "AdGuard Ukrainian",
+      "licence": "GPL-3.0",
+      "redistributable": true,
+      "attribution": "AdGuard Ukrainian (https://github.com/AdguardTeam/AdguardFilters#adguard-filters)",
+      "homepage": "https://github.com/AdguardTeam/AdguardFilters#adguard-filters",
+      "urls": [
+        "https://filters.adtidy.org/extension/ublock/filters/23.txt"
+      ],
+      "source": "uBlock Origin assets.json 81f8231aa46a: UKR-0"
+    },
+    {
+      "id": "ubo-vie-1",
+      "title": "ABPVN List",
+      "licence": "GPL-3.0",
+      "redistributable": true,
+      "attribution": "ABPVN List (https://abpvn.com/)",
+      "homepage": "https://abpvn.com/",
+      "urls": [
+        "https://raw.githubusercontent.com/abpvn/abpvn/master/filter/abpvn_ublock.txt"
+      ],
+      "source": "uBlock Origin assets.json 81f8231aa46a: VIE-1"
+    },
+    {
+      "id": "ubo-ublock-cookies-easylist",
+      "title": "uBlock filters – Cookie Notices",
+      "licence": "GPL-3.0",
+      "redistributable": true,
+      "attribution": "uBlock filters – Cookie Notices (https://github.com/uBlockOrigin/uAssets)",
+      "homepage": "https://github.com/uBlockOrigin/uAssets",
+      "urls": [
+        "https://ublockorigin.github.io/uAssets/filters/annoyances-cookies.txt"
+      ],
+      "source": "uBlock Origin assets.json 81f8231aa46a: ublock-cookies-easylist"
+    },
+    {
+      "id": "ubo-easylist-newsletters",
+      "title": "EasyList – Newsletter Notices",
+      "licence": "GPL-3.0-or-later OR CC-BY-SA-3.0",
+      "redistributable": true,
+      "attribution": "EasyList – Newsletter Notices (https://easylist.to/)",
+      "homepage": "https://easylist.to/",
+      "urls": [
+        "https://ublockorigin.github.io/uAssets/thirdparties/easylist-newsletters.txt"
+      ],
+      "source": "uBlock Origin assets.json 81f8231aa46a: easylist-newsletters"
+    },
+    {
+      "id": "ubo-easylist-notifications",
+      "title": "EasyList – Notifications",
+      "licence": "GPL-3.0-or-later OR CC-BY-SA-3.0",
+      "redistributable": true,
+      "attribution": "EasyList – Notifications (https://easylist.to/)",
+      "homepage": "https://easylist.to/",
+      "urls": [
+        "https://ublockorigin.github.io/uAssets/thirdparties/easylist-notifications.txt"
+      ],
+      "source": "uBlock Origin assets.json 81f8231aa46a: easylist-notifications"
+    },
+    {
+      "id": "ubo-easylist-annoyances",
+      "title": "EasyList – Other Annoyances",
+      "licence": "GPL-3.0-or-later OR CC-BY-SA-3.0",
+      "redistributable": true,
+      "attribution": "EasyList – Other Annoyances (https://github.com/easylist/easylist#fanboy-lists)",
+      "homepage": "https://github.com/easylist/easylist#fanboy-lists",
+      "urls": [
+        "https://ublockorigin.github.io/uAssets/thirdparties/easylist-annoyances.txt"
+      ],
+      "source": "uBlock Origin assets.json 81f8231aa46a: easylist-annoyances"
+    },
+    {
+      "id": "ubo-easylist-chat",
+      "title": "EasyList – Chat Widgets",
+      "licence": "GPL-3.0-or-later OR CC-BY-SA-3.0",
+      "redistributable": true,
+      "attribution": "EasyList – Chat Widgets (https://github.com/easylist/easylist#fanboy-lists)",
+      "homepage": "https://github.com/easylist/easylist#fanboy-lists",
+      "urls": [
+        "https://ublockorigin.github.io/uAssets/thirdparties/easylist-chat.txt"
+      ],
+      "source": "uBlock Origin assets.json 81f8231aa46a: easylist-chat"
     }
-  ]
+  ],
+  "$importedFrom": {
+    "assets": "https://raw.githubusercontent.com/gorhill/uBlock/81f8231aa46a9147121b190c364fb644831f1c19/assets/assets.json",
+    "at": "2026-12-11",
+    "leftOut": [
+      "BGR-0 (no licence stated)",
+      "HRV-0 (no licence stated)",
+      "ISL-0 (no licence stated)",
+      "ITA-0 (no licence stated)",
+      "LTU-0 (no licence stated)",
+      "MKD-0 (no licence stated)",
+      "NOR-0 (no licence stated)",
+      "POL-3 (no licence stated)",
+      "ROU-1 (no licence stated)",
+      "RUS-0 (no licence stated)",
+      "RUS-1 (no licence stated)"
+    ]
+  }
 }

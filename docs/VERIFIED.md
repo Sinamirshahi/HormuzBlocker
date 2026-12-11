@@ -464,6 +464,13 @@ Tests: `extension/test/e2e/m3/modes.spec.ts`, Playwright's Chromium 159.
 - **Generic hiding.** With the Complete mode, an element whose class appears only after a 200 ms timeout is hidden too (MutationObserver). Core's generic file is 590 KB.
 - **Reconciler speed.** `getDynamicRules()` with the strict rules returns about 2.1 MB in 60 to 85 ms; one read per run brought a run with nothing to change from about 420 ms to about 115 ms.
 
+## Lists milestone findings (2026-12-11)
+
+- **Languages in the worker** (a throwaway probe, Playwright's Chromium 159, Fedora Linux 43, headless): with no switch, `navigator.languages` is `["en-US","en"]`, `getUILanguage()` `en-US`, `getAcceptLanguages()` `["en-US","en"]`. `--accept-lang=de-DE,de` makes `navigator.languages` and `getAcceptLanguages()` `["de-DE","de"]`; the UI language stays `en-US`. `--lang=de-DE` changes none of the three. Playwright's `locale: "de-DE"` makes `navigator.languages` `["de-DE"]` and leaves `getAcceptLanguages()` alone.
+- **Licences of uBO's regional and annoyance lists** (their headers, 2026-12-11): 27 of 38 regional lists state one, all 6 annoyance lists used do. Left out for stating none: BGR-0, HRV-0, ISL-0, ITA-0, LTU-0, MKD-0, NOR-0, POL-3, ROU-1, RUS-0, RUS-1. Stated but not named by the import (personal builds only): IDN-0, IRN-0, KOR-1, THA-0; POL-0 is CC BY-NC-SA 4.0.
+- **Build** (`npm run build-rulesets`, 32 rulesets): the regional rulesets have 29 (Albanian) to 5,976 (Chinese) rules; Chromium refused 44 of their regexes, dropped and reported. Cookie notices: 59 rules, 157 hiding and 2,114 scriptlet filters; other annoyances: 880 rules, 10,164 hiding filters.
+- **First run** (`lists/first-run.spec.ts`): with `--accept-lang=de-DE,de` the German test ruleset (and the real German one) is enabled on the first start; with English only none is; a later start with German changes nothing; with French, a test ruleset declaring 400,000 rules is left off and reported.
+
 ## Testing notes for later milestones
 
 - URLs in the e2e suite carry a port (`http://ads.test:PORT/…`), so `||ads.test/path` never matches. Use `requestDomains` (or `||ads.test^`) plus a separate path filter.

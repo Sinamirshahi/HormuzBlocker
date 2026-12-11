@@ -47,6 +47,12 @@ export interface RulesetInfo {
   /** Generic cosmetic filters (not applied yet). */
   genericCosmeticFilters?: number;
   scriptletFilters?: number;
+  /** default, privacy, annoyances, regions (section 20). */
+  group?: string;
+  /** For a regional ruleset: the languages it is for (first run, section 20). */
+  languages?: string[];
+  /** "cookies": the ruleset the welcome panel offers for cookie notices. */
+  role?: string;
   options?: RulesetOptions;
   lists?: RulesetListInfo[];
 }

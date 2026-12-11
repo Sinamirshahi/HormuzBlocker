@@ -3,6 +3,7 @@
 import { getSettings, migrate, RECONCILE_KEYS, removeTmpKeys, updateSettings } from '../shared/storage.ts';
 import { ensureRuntimeCosmetic, reconcile } from './reconciler.ts';
 import { readRecords } from './runtimeData.ts';
+import { firstRun } from './firstRun.ts';
 import { ALARM } from './lists/apply.ts';
 import { runUpdate } from './lists/update.ts';
 import { PROCEED_KEY, type Proceed } from './strict.ts';
@@ -17,8 +18,12 @@ export function onInstalled(details: chrome.runtime.InstalledDetails): void {
   void (async () => {
     await removeTmpKeys();
     await migrate();
+    // First run: regional lists for the browser's languages (DESIGN.md section 20).
+    const first = details.reason === 'install' ? await firstRun().catch(() => undefined) : undefined;
     await enableBadge();
     await reconcile(`installed:${details.reason}`);
+    // The welcome panel opens once. Not in the test build, where it would get in every test's way.
+    if (first && __HZ_PROFILE__ !== 'test') await chrome.tabs.create({ url: chrome.runtime.getURL('ui/dashboard/index.html#welcome') }).catch(() => undefined);
   })();
 }
 

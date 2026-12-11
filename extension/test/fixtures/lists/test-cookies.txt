@@ -1,0 +1,3 @@
+! Title: HormuzBlocker e2e fixture: cookie notices
+! Compiled into the test-only ruleset "test-cookies" (role: cookies) by extension/build.mjs --profile=test.
+site-a.test##.hz-cookie-notice

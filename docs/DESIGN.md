@@ -43,7 +43,7 @@ What HormuzBlocker lacks against them today, and where it is planned:
 
 - the user's own filters and a picker: section 19 (ROADMAP M4, M4b);
 - generic cosmetic filtering and the mode slider: section 8 (M3);
-- regional and annoyance lists, switched on from the browser's languages: section 20;
+- ~~regional and annoyance lists, switched on from the browser's languages: section 20~~ (done);
 - strict blocking of documents (M3);
 - list updates without a new build: uBO Lite and AdGuard update their built-in lists with each release of the extension, and HormuzBlocker has no releases, so its lists are as old as its build (section 21, ROADMAP M4u);
 - list subscriptions (M4d);
@@ -334,7 +334,7 @@ All of this lives in `shared/priorities.ts`, `shared/ids.ts` and `shared/budgets
 
 | Range | Owner |
 |-------|-------|
-| 1–999 | system rules: 1–9 Full Blockade, 10–19 list downloads, 20–39 strict blocking, 40–999 privacy switches |
+| 1–999 | system rules: 1–9 Full Blockade, 10–19 list downloads, 20–79 strict blocking, 80–999 privacy switches |
 | 1,000–9,999 | per-site switches |
 | 10,000–99,999 | firewall |
 | 100,000–199,999 | user filters |
@@ -504,7 +504,7 @@ Generic filters are applied by the same runtime, once a generic file has arrived
 
 A list filter that blocks a whole host without type options (`||host^`, a hosts-file line) also stops navigation to that host, with a warning page, as in uBlock Origin (and uBO Lite, where it is on by default). Without it, such a host stays reachable as a page: rules without `resourceTypes` never match `main_frame` (section 2).
 - **Hosts.** A plain host-blocking rule is a `block` at a list or user block priority whose only condition is `requestDomains` (`shared/strict.ts`). The build writes each ruleset's hosts to `rulesets/strict/<id>.json` (92,959 for core); an applied update carries its own list (21.4); the user's own come from their compile unit.
-- **Rules.** The redirect needs the extension's id in a `regexSubstitution`, so the rules are dynamic, written by the reconciler: per enabled ruleset one rule, `redirect` to `ui/strict/index.html?r=<ruleset>#<blocked URL>` with `regexFilter: "^https?://.*$"`, the hosts as `requestDomains`, `resourceTypes: ["main_frame"]`, priority `STRICT` (15): above list blocks, so a blocked navigation shows the page rather than an error, below list exceptions (20), so `@@…$document` still lets the page load. The user's own hosts: one more rule at `USER_OFFSET + STRICT` (115). Ids: `SYSTEM_RULES.STRICT` (20–39). Chrome accepts the 93,000-host rule.
+- **Rules.** The redirect needs the extension's id in a `regexSubstitution`, so the rules are dynamic, written by the reconciler: per enabled ruleset one rule, `redirect` to `ui/strict/index.html?r=<ruleset>#<blocked URL>` with `regexFilter: "^https?://.*$"`, the hosts as `requestDomains`, `resourceTypes: ["main_frame"]`, priority `STRICT` (15): above list blocks, so a blocked navigation shows the page rather than an error, below list exceptions (20), so `@@…$document` still lets the page load. The user's own hosts: one more rule at `USER_OFFSET + STRICT` (115). Ids: `SYSTEM_RULES.STRICT` (20–79): 20 for the user's rule, then one per enabled ruleset by its position among the enabled ones (Chrome enables at most 50). Chrome accepts the 93,000-host rule.
 - **The page** (`ui/strict/`, web accessible) names the host and the list, and offers Go back, "Open it this time" and "Don't warn me again about this site". Its buttons act only for a trusted click in a top-level page.
 - **Open it this time:** a `tmp.strict.proceed` entry `{ tabId, host }`, which the reconciler turns into a session rule `allow` for that host's `main_frame` in that tab at `STRICT_PROCEED` (117), ids `SESSION.STRICT_PROCEED`. It goes when the tab closes. The list's other rules still apply to what the page loads.
 - **Don't warn me again:** the host joins `settings.strictExempt`, which every strict rule excludes. The Sites tab lists them, and switches strict blocking off as a whole (`settings.strictBlocking`).
@@ -1051,19 +1051,20 @@ Blockers are compared first by what they block out of the box. Two things are mi
 
 **Catalog.** Each additional list is its own static ruleset, never merged into `core`, so it can be switched on alone and costs nothing while off. `lists/catalog.json` gains two fields per ruleset: `group` (`default`, `privacy`, `annoyances`, `regions`) and, for regional rulesets, `languages` (language codes such as `["de"]`).
 
-- **Regions:** the regional lists uBlock Origin offers, with uBO's own mapping from list to languages. Both come from uBO's `assets.json` at the vendored commit (`scripts/vendor-ubo.mjs` already pins it), so they are data with a recorded origin, not typed in by hand.
-- **Annoyances:** cookie notices as one ruleset; other annoyances (newsletter pop-ups, chat widgets, app banners) as another.
-- Every list still gets its licence, attribution and `redistributable` flag checked and recorded, as in section 16. A list that may not be redistributed is left out of `--distributable` builds.
+- **Regions:** the regional lists uBlock Origin offers, with uBO's own mapping from list to languages. Both come from uBO's `assets.json` at the vendored commit (`scripts/vendor-ubo.mjs` already pins it), so they are data with a recorded origin, not typed in by hand: `node scripts/import-ubo-catalog.mjs` writes the `regions` and `annoyances` entries of the catalog, as `ubo-*` lists in `region-*` and `annoyances-*` rulesets.
+- **Annoyances:** cookie notices as one ruleset (`annoyances-cookies`, uBO's "EasyList/uBO – Cookie Notices", with `role: "cookies"`); other annoyances (EasyList's newsletter, notification, chat and other annoyance lists) as another (`annoyances-other`).
+- Every list's licence is read from its own header (`! License:`) by the import and recorded with the attribution and `redistributable`, as in section 16. A list that states no licence is left out of the catalog and named in `$importedFrom.leftOut` (11 of uBO's 38 regional lists on 2026-12-11). A stated licence the import cannot name is recorded as stated and marked not redistributable until someone checks it (4 lists), as is CC BY-NC-SA (Polish). A list that may not be redistributed is left out of `--distributable` builds.
+- Guards in `scripts/build-rulesets.mjs`: the build fails if the catalog declares more than 90 rulesets or a list has no licence. `--check` validates the catalog and prints what a build would contain, without compiling (the unit tests use it).
 - Limits: the manifest may declare 100 rulesets and enable 50 (section 2). The catalog stays under 90 so test and future rulesets fit. The build prints rule, regex and unsafe counts per ruleset; the Lists tab shows them next to what is still available.
 
-Annoyance lists rely heavily on generic cosmetic filters, so they come after generic cosmetic filtering (ROADMAP M3).
+Annoyance lists rely heavily on generic cosmetic filters, which apply in the Complete mode only (section 8), like every list's generic filters; their site-specific filters and scriptlets apply in Standard.
 
 **First run.** On `runtime.onInstalled` with reason `install`:
 
-1. Enabled rulesets = the defaults, plus every regional ruleset whose `languages` contain the primary language of an entry of `navigator.languages` (as the worker sees it) or of `chrome.i18n.getUILanguage()`; uBO Lite uses the same two inputs. English needs none. Each one is enabled only if it fits the static rule and regex budgets (section 6); one that does not fit is reported, not forced. **[VERIFY]** which browser switch (`--accept-lang`, `--lang`) changes these two values in the worker, so the end-to-end test can drive them.
-2. The dashboard opens once on a **welcome panel**: what is on and why ("EasyList Germany, because your browser lists German"), one question ("Also hide cookie notices?", which enables that ruleset), how to pin the toolbar button, and what "Block element…" in the right-click menu does.
+1. Enabled rulesets = the defaults, plus every regional ruleset whose `languages` contain the primary language of an entry of `navigator.languages` (as the worker sees it), of `chrome.i18n.getAcceptLanguages()` or of `chrome.i18n.getUILanguage()`; uBO Lite uses the first and the last. English needs none. Each one is enabled only if it fits the static rule and regex budgets (section 6); one that does not fit is reported, not forced. **[VERIFIED]** (Lists milestone): `--accept-lang=de-DE,de` changes `navigator.languages` in the worker and `getAcceptLanguages()`; `--lang` changes neither in headless Linux; Playwright's `locale` changes only `navigator.languages`. The tests use `--accept-lang`.
+2. The dashboard opens once on a **welcome panel** (`#welcome`): what is on and why ("EasyList Germany, because your browser lists German"), what was left off and why, one question ("Also hide cookie notices?", which enables the rulesets with `role: "cookies"`), how to pin the toolbar button, and what "Block element…" in the right-click menu does. The test build does not open it by itself (it would get in every test's way); the tests open `#welcome`.
 
-Nothing here runs on an update: the user's choices are never changed afterwards.
+`sw/firstRun.ts` records what it did under `firstRun` in `storage.local`, and runs only while that record is missing: on an update it does not run at all, and where every start counts as an install (the test harness) it still runs once. The user's choices are never changed afterwards.
 
 ## 21. Keeping the lists current
 

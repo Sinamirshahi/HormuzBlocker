@@ -439,5 +439,59 @@
   },
   "settingsExemptRemove": {
     "message": "Remove"
+  },
+  "group_default": {
+    "message": "Ads and trackers"
+  },
+  "group_privacy": {
+    "message": "Privacy"
+  },
+  "group_annoyances": {
+    "message": "Annoyances"
+  },
+  "group_regions": {
+    "message": "Regional lists"
+  },
+  "rulesetLanguages": {
+    "message": "For pages in: $1"
+  },
+  "welcomeTitle": {
+    "message": "Welcome to HormuzBlocker"
+  },
+  "welcomeOn": {
+    "message": "These lists are on:"
+  },
+  "welcomeBecause": {
+    "message": "(because your browser lists $1)"
+  },
+  "welcomeRefused": {
+    "message": "$1 was left off: $2"
+  },
+  "welcomeCookiesQuestion": {
+    "message": "Also hide cookie notices? Most sites ask about cookies in a banner; the cookie-notice list hides those banners or answers them for you."
+  },
+  "welcomeYes": {
+    "message": "Yes, hide them"
+  },
+  "welcomeNo": {
+    "message": "No thanks"
+  },
+  "welcomeCookiesOn": {
+    "message": "Cookie notices will be hidden from now on. You can switch this list off in the Lists tab."
+  },
+  "welcomeCookiesOff": {
+    "message": "Cookie notices stay as they are. The list is in the Lists tab if you change your mind."
+  },
+  "welcomeTipsTitle": {
+    "message": "Two tips"
+  },
+  "welcomeTipPin": {
+    "message": "Pin HormuzBlocker to the toolbar: open the extensions menu (the puzzle piece) and click the pin next to it. Its button shows how much was blocked on each page."
+  },
+  "welcomeTipBlock": {
+    "message": "To remove something the lists missed, right-click it and choose \"Block element…\"."
+  },
+  "welcomeDone": {
+    "message": "Done"
   }
 }

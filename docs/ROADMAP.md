@@ -288,6 +288,8 @@ Acceptance:
 
 ## Lists. More bundled lists and the first run
 
+**Status: done, 2026-12-11.** 27 regional rulesets and 2 annoyance rulesets added from uBO's catalog (`scripts/import-ubo-catalog.mjs`); 11 regional lists left out because they state no licence. Tests: `extension/test/e2e/lists/first-run.spec.ts` (4), `extension/test/unit/catalog.test.ts` and `firstRun.test.ts`. Found on the way: strict-blocking rule ids were numbered among all declared rulesets and ran out of range with the new ones (now among the enabled ones, range 20–79).
+
 Scope: DESIGN.md section 20. Catalog entries with `group` and `languages`, taken from uBO's `assets.json` at the vendored commit; licences checked and recorded; Lists tab grouped; first-run selection; the welcome panel. Do the [VERIFY] of section 20 first.
 
 Acceptance:
