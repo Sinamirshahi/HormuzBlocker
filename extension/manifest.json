@@ -14,10 +14,15 @@
     "activeTab",
     "alarms",
     "userScripts",
-    "sidePanel"
+    "sidePanel",
+    "contextMenus"
   ],
-  "optional_permissions": ["webRequest"],
-  "host_permissions": ["<all_urls>"],
+  "optional_permissions": [
+    "webRequest"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
   "background": {
     "service_worker": "sw.js",
     "type": "module"
@@ -48,8 +53,20 @@
   },
   "web_accessible_resources": [
     {
-      "resources": ["war/*"],
-      "matches": ["<all_urls>"]
+      "resources": [
+        "war/*"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
     }
-  ]
+  ],
+  "commands": {
+    "tool-picker": {
+      "description": "__MSG_cmdPicker__"
+    },
+    "tool-zapper": {
+      "description": "__MSG_cmdZapper__"
+    }
+  }
 }

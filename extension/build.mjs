@@ -79,6 +79,7 @@ await esbuild.build({
   outdir,
   entryPoints: {
     'content/cosmetic': 'src/content/cosmetic.ts',
+    'content/tools': 'src/content/tools/index.ts',
     ...(isTest ? { 'test/content-probe': 'test/fixtures/content-probe.ts' } : {}),
   },
 });

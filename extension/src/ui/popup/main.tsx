@@ -97,6 +97,16 @@ function Popup() {
     });
 
   const problem = status && (!!status.error || status.refused.length > 0);
+  const [toolError, setToolError] = useState<string | undefined>();
+
+  /** Starts a page tool in the tab (DESIGN.md section 19.5) and closes the popup. */
+  const startTool = async (tool: 'picker' | 'zapper') => {
+    if (!tab) return;
+    setToolError(undefined);
+    const r = (await chrome.runtime.sendMessage({ type: 'tool.start', tool, tabId: tab.id }).catch((e: unknown) => ({ ok: false, reason: String(e) }))) as { ok: boolean; reason?: string } | undefined;
+    if (r?.ok) window.close();
+    else setToolError(r?.reason ?? '');
+  };
 
   return (
     <main>
@@ -134,6 +144,20 @@ function Popup() {
           {blockade ? t('blockadeHelpOn') : t('blockadeHelpOff')}
         </p>
       </section>
+      <section class="tools" data-testid="tools">
+        <button type="button" data-testid="tool-picker" disabled={!site} title={site ? undefined : t('popupToolsUnavailable')} onClick={() => void startTool('picker')}>
+          {t('popupToolPick')}
+        </button>
+        <button type="button" data-testid="tool-zapper" disabled={!site} title={site ? undefined : t('popupToolsUnavailable')} onClick={() => void startTool('zapper')}>
+          {t('popupToolZap')}
+        </button>
+      </section>
+      {!site && <p class="muted" data-testid="tools-unavailable">{t('popupToolsUnavailable')}</p>}
+      {toolError !== undefined && (
+        <p class="error" role="alert" data-testid="tool-error">
+          {t('popupToolFailed', toolError)}
+        </p>
+      )}
       {tab?.url && site && <SiteRules host={new URL(tab.url).hostname} apply={apply} busy={applying} />}
       {changed && !applying && tab && site && (
         <button type="button" class="reload" data-testid="reload" onClick={() => void chrome.tabs.reload(tab.id).then(() => window.close())}>

@@ -435,6 +435,17 @@ Tests: `extension/test/e2e/m4/` in Playwright's Chromium 159, Fedora Linux 43.
 - **Compile refused by Chrome.** A regex the compiler accepts and Chromium refuses (`memoryLimitExceeded`, one of the build's own rejects) is reported as `regex-chromium:memoryLimitExceeded`; the other lines apply. 5,001 single-host lines give 5,000 rules and one `over-budget` line.
 - **Harness note.** A browser restart in the harness reinstalls the extension (section 2), and content scripts are registered again only by the first reconciler run; the restart test waits for it. The slow path (`storage.session` empty) is tested on its own by clearing it.
 
+## M4b findings (2026-12-11)
+
+Tests: `extension/test/e2e/m4b/tools.spec.ts`, Playwright's Chromium 159, Fedora Linux 43.
+
+- **Right-click.** Playwright's right-click is a real `contextmenu` event: the recorder in `cosmetic.js` gets the element although the page stops the event in its own capturing listener, and the picker opens with that element selected.
+- **Overlay.** A real click on the panel lands above a page element at `z-index: 2147483647`, and, with the page's modal `<dialog>` open, on the overlay mounted inside the dialog. With `html > * { display: none !important }` in the page, the host computes to `display: block` and spans the window. `html { display: none }` hides it, with the rest of the page.
+- **Hide.** The element disappears at once (through the cosmetic runtime's `add`), the line lands under `! <date> <origin>`, and after a reload the element is hidden in the first animation frame.
+- **Stop it from loading.** With a port in the image's address, the narrow candidate `||cdn.test:PORT/hzt/hzasset.gif$image,domain=site-a.test` blocks the image after a reload.
+- **Refusals.** `hz:tool.save` from a page with a wrong nonce, without a session, or with a line for another site, a `:style()`, an exception, a scriptlet, an `@@` rule or a network rule without `domain=`, is refused; clicks the page synthesises on the overlay host reach nothing.
+- **Harness.** `chrome.commands.getAll()` also lists Chrome's own `_execute_action`. `chrome.tabs.query` does not report the address of an `about:blank` tab (no host access), so a test creates such a tab itself to know its id.
+
 ## Testing notes for later milestones
 
 - URLs in the e2e suite carry a port (`http://ads.test:PORT/…`), so `||ads.test/path` never matches. Use `requestDomains` (or `||ads.test^`) plus a separate path filter.

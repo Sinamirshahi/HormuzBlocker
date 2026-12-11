@@ -23,9 +23,20 @@ interface Bucket {
   off?: { elemhide?: string[]; specifichide?: string[] };
 }
 
+/** For the page tools, in the same isolated world (DESIGN.md 19.3, "Tools API"). */
+export interface Tools {
+  /** The last right-clicked element (section 19.5). */
+  ctx?: { el: WeakRef<Element>; x: number; y: number; at: number };
+  /** Applies a new rule at once in this frame. */
+  add(entry: Entry): void;
+  /** Takes back a rule added with add() (the picker's Undo). */
+  remove(entry: Entry): void;
+}
+
 interface State {
   q: Bucket[];
   run?: () => void;
+  tools?: Tools;
 }
 
 declare global {
@@ -48,6 +59,8 @@ if (!state.run) {
   const proceduralDone = new Set<string>();
   /** undefined until storage.session (or the worker) has answered. */
   let runtime: Runtime | undefined;
+  /** Rules a page tool added in this page (section 19.3). */
+  const added: Entry[] = [];
 
   /** Packaged entries per ruleset, after exceptions and the lists' cosmetic switches. */
   const packaged = (): Entry[] => {
@@ -86,6 +99,7 @@ if (!state.run) {
     }
     if (!rt?.off.has('generic')) for (const e of rt?.generic ?? []) all.set(JSON.stringify(e), e);
     if (rt) for (const id of rt.except) all.delete(id);
+    for (const e of added) all.set(JSON.stringify(e), e);
     return [...all.values()];
   };
 
@@ -169,6 +183,31 @@ if (!state.run) {
     runtime = runtimeFrom(records, keys);
     apply();
   };
+
+  // The page tools need to know which element was right-clicked: the menu
+  // event carries no element. Registered at document_start, before any page
+  // script, so it runs even when the page stops the event (section 19.5).
+  const tools: Tools = {
+    add(entry: Entry) {
+      added.push(entry);
+      apply();
+    },
+    remove(entry: Entry) {
+      const id = JSON.stringify(entry);
+      const i = added.findIndex((e) => JSON.stringify(e) === id);
+      if (i >= 0) added.splice(i, 1);
+      apply();
+    },
+  };
+  state.tools = tools;
+  addEventListener(
+    'contextmenu',
+    (ev) => {
+      const el = ev.composedPath()[0];
+      if (el instanceof Element) tools.ctx = { el: new WeakRef(el), x: ev.clientX, y: ev.clientY, at: Date.now() };
+    },
+    true,
+  );
 
   state.run = () => {
     if (state.q.length === 0) return;

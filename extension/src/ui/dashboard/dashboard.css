@@ -158,3 +158,10 @@ form.add {
 .ok {
   color: var(--on);
 }
+
+.filters .setting {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 12px 0;
+}

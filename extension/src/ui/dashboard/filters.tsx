@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { USER_FILTER_LIMITS } from '../../shared/budgets.ts';
 import { compileLists, loadResources, type CompileResult } from '../../shared/compiler.ts';
-import { getUserFilters, getUserFiltersStatus, type LineInfo, type LineState, type ReconcilerStatus, type UserFiltersStatus } from '../../shared/storage.ts';
+import { getSettings, getUserFilters, getUserFiltersStatus, updateSettings, type LineInfo, type LineState, type ReconcilerStatus, type UserFiltersStatus } from '../../shared/storage.ts';
 import { editUserFilters, sha256Hex, UserFiltersChanged } from '../../shared/userFilters.ts';
 import { userCompileOptions } from '../../sw/userfilters.ts';
 import { num, t } from '../i18n.ts';
@@ -28,6 +28,7 @@ export function MyFilters({ version }: { version: number }) {
   const [status, setStatus] = useState<UserFiltersStatus | undefined>();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | undefined>();
+  const [menu, setMenu] = useState(true);
   const editor = useRef<HTMLTextAreaElement>(null);
   const gutter = useRef<HTMLPreElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -43,6 +44,7 @@ export function MyFilters({ version }: { version: number }) {
         return { text: cur, hash };
       });
       setStatus(await getUserFiltersStatus());
+      setMenu((await getSettings()).contextMenu !== false);
     })();
   }, [version]);
 
@@ -172,6 +174,10 @@ export function MyFilters({ version }: { version: number }) {
           {t('filtersApplyFailed', status.error)}
         </p>
       )}
+      <label class="setting">
+        <input type="checkbox" data-testid="setting-context-menu" checked={menu} onChange={(e) => void updateSettings({ contextMenu: (e.target as HTMLInputElement).checked })} />
+        <span>{t('filtersContextMenu')}</span>
+      </label>
       {problems.length > 0 && (
         <div class="problems" data-testid="filters-problems">
           <h3>{t('filtersProblems', num(problems.length))}</h3>

@@ -867,7 +867,8 @@ Checks on a line a tool wants to save. The worker runs `validateFilter` on it an
 
 - **picker:** a cosmetic hide filter without an action operator whose `scope` is exactly the session's host; or a network filter whose compiled preview is a single `block` rule at the plain user-block priority and whose `scope` is exactly the session's host;
 - **reveal:** a cosmetic exception (`#@#`) whose `scope` is exactly the session's host;
-- in both cases `validateFilter` must report `status: "ok"`: a line the compiler would drop is not saved, and the panel shows the reason.
+- in both cases `validateFilter` must report `status: "ok"`: a line the compiler would drop is not saved, and the panel shows the reason;
+- no regex rules: the picker never makes one, and a regex Chromium refuses would only be found later.
 
 The session's host comes from the tab's URL as the browser reports it, with a leading `www.` removed. So a page can at most get hide rules, block rules and cosmetic exceptions for itself saved, and only while the user has a tool open on it. Anything wider (a rule for all sites, a `:style()`, an exception to blocking) is written in My filters.
 
@@ -879,7 +880,7 @@ Three ways in, one function (`startTool(tool, tabId, hints)` in `sw/tools.ts`):
 |-------|----------|------|
 | Popup buttons | `runtime.onMessage` (`tool.start`) | picker, zapper, reveal |
 | Right-click menu "Block element…" | `contextMenus.onClicked` | picker, with the click's `frameId`, `frameUrl`, `srcUrl`, `linkUrl`, `mediaType` as hints |
-| Keyboard shortcuts | `commands.onCommand` | `tool-picker`, `tool-zapper`, `tool-reveal` |
+| Keyboard shortcuts | `commands.onCommand` | `tool-picker`, `tool-zapper`; `tool-reveal` with reveal (M4c) |
 
 All listeners are registered at the top level of `sw/index.ts`, with `tabs.onRemoved` (which removes that tab's `tmp.` entries).
 
@@ -887,7 +888,7 @@ All listeners are registered at the top level of `sw/index.ts`, with `tabs.onRem
 
 1. Refuse if the tab's URL is not `http:` or `https:`, or the extension has no host access to it. The popup shows the reason and disables its tool buttons on such pages.
 2. Write `tmp.tool:<tabId>` = `{ tool, nonce, startedAt, hints, host, trusted }`, replacing an earlier session of that tab. `nonce` is `crypto.randomUUID()`.
-3. Insert a user-origin stylesheet into the top frame that fixes the overlay host in place: position, size and `display`, all `!important`, for the attribute `hz-<8 characters of the nonce>`. Page CSS cannot override a user-origin `!important` rule, so the page cannot hide or move the overlay with CSS.
+3. Insert a user-origin stylesheet into the top frame that fixes the overlay host in place: position, size and `display`, all `!important`, for the attribute `hz-<8 characters of the nonce>` (`shared/toolHost.ts`). Page CSS cannot override a user-origin `!important` rule, so the page cannot hide or move the overlay with CSS. The host itself takes no pointer events; the layers inside it do, so after saving only the notice takes clicks.
 4. `scripting.executeScript({ target: { tabId, frameIds: [0] }, files: ["content/tools.js"] })`, isolated world. The file is safe to inject twice: a second injection restarts the tool with the new boot data.
 5. `tools.js` sends `hz:tool.boot` and builds the overlay for the tool it is told.
 
@@ -972,7 +973,7 @@ A candidate is kept only if `document.querySelectorAll` accepts it, its matches 
 - **Edit as text:** the lines that will be saved, editable.
 - Buttons: **Hide** (the default), **Just this once**, **Pick another**, **Cancel**. A **Preview** switch hides the matches for real, through a temporary sheet adopted on the document, so the user sees the page as it will be.
 
-**Stop it from loading.** If the target or a descendant is an `img`, `video`, `audio`, `source`, `iframe`, `embed` or `object` with an `http(s)` URL, the picker can add a network filter, so the resource is not fetched at all (the cosmetic rule alone still downloads it). Candidates, from narrow to broad: the URL without its query, each parent directory, the host: `||ads.example.net/embed/$subdocument,domain=example.com`. The type option comes from the element (`image`, `media`, `subdocument`). Every candidate carries `domain=<site>`. A candidate that would match the page's own address is not offered. The cosmetic line is saved with it, because a blocked image or frame can leave an empty box.
+**Stop it from loading.** If the target or a descendant is an `img`, `video`, `audio`, `source`, `iframe`, `embed` or `object` with an `http(s)` URL, the picker can add a network filter, so the resource is not fetched at all (the cosmetic rule alone still downloads it). Candidates, from narrow to broad: the URL without its query, each parent directory (both with the port, if the URL has one), the host: `||ads.example.net/embed/$subdocument,domain=example.com`. The type option comes from the element (`image`, `media`, `subdocument`). Every candidate carries `domain=<site>`. A candidate that would match the page's own address is not offered. The cosmetic line is saved with it, because a blocked image or frame can leave an empty box.
 
 **Saving.** `hz:tool.save` with the lines. The filter's host is the one in the boot data. On success the picker calls `tools.add(entry)` so the element stays hidden without a reload, shows "Hidden on example.com. Undo" for six seconds, and quits. Undo sends `hz:tool.undo` and shows the element again.
 
@@ -1024,7 +1025,8 @@ Dashboard, tab **My filters:**
 - Picker rules are for the site they were made on. A rule for all sites is written in My filters.
 - The picker makes plain selectors. Rules that need text matching (`:has-text()`) are written by hand.
 - A new rule applies to other open tabs of the site when they next load.
-- A page can make a tool quit by removing its overlay.
+- A page can make a tool quit by removing its overlay, and a page that hides its own root element (`html { display: none }`) hides the overlay with everything else.
+- The injected tool exposes `self.hzTools.inspect()` in the extension's isolated world, which pages cannot reach; the end-to-end tests read the tool's state and the position of its controls through it, and click with the real mouse.
 
 ## 20. More bundled lists, and the first run
 

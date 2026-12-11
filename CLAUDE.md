@@ -102,6 +102,8 @@ After Full Blockade: `npm test` passes (28 unit tests), `npm run test:e2e` 60 pa
 
 After M4 (2026-12-11): `npm test` passes (44 unit tests and the Rust tests), `npm run test:e2e` 74 passed, 7 skipped.
 
+After M4b (2026-12-11): `npm test` passes (55 unit tests and the Rust tests), `npm run test:e2e` 86 passed, 7 skipped.
+
 The move to Linux:
 - The vendored uBO files arrived with Windows line endings (CRLF), from a Windows git checkout. They were re-vendored at the same commit (`npm run vendor-ubo -- --commit 81f8231aa46a9147121b190c364fb644831f1c19`). The content is unchanged and no file has CRLF line endings now.
 - The cross-browser check on Linux matches Windows (`docs/VERIFIED.md`, "Linux re-check").
@@ -113,7 +115,7 @@ Design v1.6 (2026-12-11, Claude Opus, **not implemented yet**): list updates in 
 Next, in the build order of `docs/ROADMAP.md` (changed 2026-12-11 at the owner's request):
 0. ~~Follow `!#include`~~ done 2026-12-11.
 1. ~~**M4, My filters**~~ done 2026-12-11: the dashboard's My filters tab and the popup's "Your rules on this site"; compiled in the browser with `hormuz-wasm`; `storage.local` closed to content scripts; runtime cosmetic data in `storage.session`.
-2. **M4b, Page tools:** right-click "Block element…", picker, zapper, shortcuts, undo.
+2. ~~**M4b, Page tools**~~ done 2026-12-11: right-click "Block element…", picker, zapper, shortcuts, undo.
 3. **M4u, List updates:** automatic and "Update now"; `npm run update-lists` for a fresh build.
 4. **The rest of M3:**
    - generic cosmetic filtering, the "Complete" mode (`generic.ts`; 13,770 generic filters are compiled but not packaged);

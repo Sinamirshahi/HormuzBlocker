@@ -23,6 +23,7 @@ import {
 } from './desired.ts';
 import { READY_KEY } from '../shared/runtimeCosmetic.ts';
 import { refillRuntimeCosmetic } from './runtimeData.ts';
+import { applyContextMenu } from './tools.ts';
 import { ensureUserUnit, recordUserFiltersError, type UserUnit } from './userfilters.ts';
 
 type Rule = chrome.declarativeNetRequest.Rule;
@@ -74,6 +75,8 @@ async function runOnce(reason: string): Promise<ReconcilerStatus> {
 
     // Content scripts may not touch the configuration (section 19.1).
     await applyStorageAccessLevels();
+    // "Block element…" in the right-click menu (section 19.5).
+    await applyContextMenu(settings.contextMenu !== false);
 
     // Static rulesets.
     const current = await dnr().getEnabledRulesets();

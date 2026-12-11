@@ -3,6 +3,7 @@
 import { migrate, RECONCILE_KEYS, removeTmpKeys } from '../shared/storage.ts';
 import { ensureRuntimeCosmetic, reconcile } from './reconciler.ts';
 import { readRecords } from './runtimeData.ts';
+import { endSession, MENU_ID, onToolMessage, startTool, TOOLS, type Hints, type ToolName } from './tools.ts';
 
 async function enableBadge(): Promise<void> {
   // The browser counts blocked requests per tab; no extension code runs for it.
@@ -60,6 +61,20 @@ export function onMessage(msg: unknown, sender: chrome.runtime.MessageSender, se
     reconcile('ui').then(sendResponse, (e: unknown) => sendResponse({ ok: false, error: String(e) }));
     return true;
   }
+  if (m?.type === 'tool.start') {
+    if (!trusted) return false;
+    const t = msg as { tool?: unknown; tabId?: unknown; hints?: Hints };
+    if (!TOOLS.includes(t.tool as ToolName) || typeof t.tabId !== 'number') return false;
+    startTool(t.tool as ToolName, t.tabId, t.hints).then(sendResponse, (e: unknown) => sendResponse({ ok: false, reason: String(e) }));
+    return true;
+  }
+  if (typeof m?.type === 'string' && m.type.startsWith('hz:tool.')) {
+    onToolMessage(m as { type: string }, sender).then(
+      (r) => sendResponse(r ?? { ok: false }),
+      (e: unknown) => sendResponse({ ok: false, reason: String((e as Error)?.message ?? e) }),
+    );
+    return true;
+  }
   if (m?.type === 'hz:cs') {
     void (async () => {
       await ensureRuntimeCosmetic().catch(() => undefined);
@@ -83,4 +98,28 @@ export function onMessage(msg: unknown, sender: chrome.runtime.MessageSender, se
     return true;
   }
   return false;
+}
+
+/** "Block element…" in the page's right-click menu (DESIGN.md section 19.5). */
+export function onMenuClicked(info: chrome.contextMenus.OnClickData, tab?: chrome.tabs.Tab): void {
+  if (info.menuItemId !== MENU_ID || tab?.id === undefined) return;
+  const hints: Hints = {
+    ...(info.frameId !== undefined ? { frameId: info.frameId } : {}),
+    ...(info.frameUrl ? { frameUrl: info.frameUrl } : {}),
+    ...(info.srcUrl ? { srcUrl: info.srcUrl } : {}),
+    ...(info.linkUrl ? { linkUrl: info.linkUrl } : {}),
+    ...(info.mediaType ? { mediaType: info.mediaType } : {}),
+  };
+  void startTool('picker', tab.id, hints);
+}
+
+/** Keyboard shortcuts, assigned by the user at chrome://extensions/shortcuts. */
+export function onCommand(command: string, tab?: chrome.tabs.Tab): void {
+  const tool = ({ 'tool-picker': 'picker', 'tool-zapper': 'zapper' } as Record<string, ToolName>)[command];
+  if (tool && tab?.id !== undefined) void startTool(tool, tab.id);
+}
+
+/** A closed tab's session goes with it. */
+export function onTabRemoved(tabId: number): void {
+  void endSession(tabId);
 }

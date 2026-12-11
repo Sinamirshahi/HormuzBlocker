@@ -10,11 +10,11 @@ A Manifest V3 ad and tracker blocker for Chromium-based browsers (Chrome, Edge, 
 - **Site-specific hiding** of leftover ad boxes (cosmetic filtering), including uBO's procedural filters.
 - **Per-site switch:** blocking can be switched off per site.
 - **Full Blockade:** a text-only mode. Pages load only their text and layout; images, video, scripts, fonts, frames and third-party background requests are blocked on every site except the ones where blocking is off.
+- **Block element:** right-click anything and choose "Block element…", or use the popup's Block element button: the element is selected, you choose how wide the rule should be (with a live count and a preview), and Hide makes it disappear on that site for good. "Just this once" and the popup's Zap button remove elements until the page reloads. Keyboard shortcuts can be assigned at chrome://extensions/shortcuts.
 - **Your own filters:** the dashboard's My filters tab takes filters in uBlock Origin's syntax (a uBO "My filters" export imports as it is) and shows for every line whether it is used and why not. The popup lists your rules for the current site, with on/off, delete and undo. Your filters take precedence over every list.
 - **Dashboard:** manages the lists, your filters and the sites.
 
 Not yet included:
-- The right-click "Block element…" picker (designed, next to be built; see [docs/ROADMAP.md](docs/ROADMAP.md)).
 - Scriptlet filters (`##+js(…)`) in your own filters: accepted and shown as waiting; they need list updates (M4u).
 - Lists that update by themselves in the browser (designed). Until then the lists are as old as the build: run `npm run fetch-lists`, `npm run build-rulesets` and `npm run package` again, then press Reload on the extension card.
 - Generic hiding rules that apply to every site (an optional "Complete" mode).

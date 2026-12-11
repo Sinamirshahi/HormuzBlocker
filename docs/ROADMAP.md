@@ -207,6 +207,8 @@ Acceptance:
 
 ## M4b. Page tools: picker, zapper, right-click, shortcuts
 
+**Status: done, 2026-12-11.** Tests in `extension/test/e2e/m4b/tools.spec.ts` (12, stable over three repeats) and `extension/test/unit/candidates.test.ts`. One criterion was narrowed: page CSS that hides everything below the root (`html > *`) does not hide the overlay, but a page that hides its root element (`html { display: none }`) blanks itself, overlay included (DESIGN.md 19.11). Changes the work brought into DESIGN.md: the overlay host takes no pointer events itself (the layers inside do), path candidates keep a port, a tool may not save regex rules, and the `tool-reveal` shortcut comes with M4c.
+
 Scope: DESIGN.md 19.4 (the tool messages except `hz:tool.explain` and `hz:tool.remove`), 19.5 to 19.8, the popup's tools row; `contextMenus` and `commands` in the manifest; `sw/tools.ts`; `content/tools/`; `ctx` and `add` of the tools API in `cosmetic.ts`.
 
 Acceptance:
@@ -217,7 +219,7 @@ Acceptance:
 - **Stop it from loading.** On a third-party image, the saved network line carries `domain=` and the image's request no longer reaches the server after a reload.
 - **Zapper and "Just this once".** The element is removed, nothing is stored, a reload brings it back; Ctrl+Z restores it; removing a fixed overlay that covers the window makes the page scroll again.
 - **Refusals.** `hz:tool.save` is refused, and the filters stay unchanged, when sent without a tool session, with a wrong nonce, from a sub-frame, for another host, or with a `:style()` filter, a scriptlet, an `@@` exception or a network filter without `domain=`. A click the page synthesises on the overlay saves nothing.
-- **Overlay.** It takes clicks above a page element with the highest `z-index`, and inside an open modal dialog. Page CSS (`* { display: none !important }`) does not hide it. When the page removes it twice, the tool quits.
+- **Overlay.** It takes clicks above a page element with the highest `z-index`, and inside an open modal dialog. Page CSS that hides everything below the root (`html > * { display: none !important }`, with the popover attribute's position overridden) does not hide it. When the page removes it twice, the tool quits.
 - **Where a rule would not apply.** On a trusted site Hide is disabled and zapping works.
 - **Menu and shortcuts.** The item exists after install, after a worker restart and after a browser restart; the setting removes and restores it. `commands.getAll()` lists the three commands, with no key assigned.
 - **Pages without tools.** On `chrome://` and extension pages `startTool` refuses and the popup's buttons are disabled with the reason.

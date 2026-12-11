@@ -202,5 +202,110 @@
   },
   "popupOpenFilters": {
     "message": "All my filters…"
+  },
+  "menuBlockElement": {
+    "message": "Block element…"
+  },
+  "cmdPicker": {
+    "message": "Block an element on the page"
+  },
+  "cmdZapper": {
+    "message": "Remove elements until the page reloads"
+  },
+  "pickerTitle": {
+    "message": "Hide on $1"
+  },
+  "pickerHint": {
+    "message": "Click the element to hide. Arrow Up picks the element around it. Esc quits."
+  },
+  "pickerCancel": {
+    "message": "Cancel"
+  },
+  "pickerSize": {
+    "message": "Size"
+  },
+  "pickerCount": {
+    "message": "Matches $1 elements on this page"
+  },
+  "pickerNothing": {
+    "message": "No rule matches this element."
+  },
+  "pickerKind_one": {
+    "message": "Only this one"
+  },
+  "pickerKind_like": {
+    "message": "All like it"
+  },
+  "pickerKind_broader": {
+    "message": "Broader"
+  },
+  "pickerKind_address": {
+    "message": "By address"
+  },
+  "pickerGenerated": {
+    "message": "This rule depends on names the site generates or on the page layout; it may stop working when the site changes."
+  },
+  "pickerWide": {
+    "message": "This rule hides a lot. Check it with Preview."
+  },
+  "pickerStopLoading": {
+    "message": "Also stop it from loading"
+  },
+  "pickerEditText": {
+    "message": "Edit as text"
+  },
+  "pickerPreview": {
+    "message": "Preview"
+  },
+  "pickerTrustedSite": {
+    "message": "Blocking is off on this site, so a rule would not apply here. \"Just this once\" still works."
+  },
+  "pickerHide": {
+    "message": "Hide"
+  },
+  "pickerOnce": {
+    "message": "Just this once"
+  },
+  "pickerAgain": {
+    "message": "Pick another"
+  },
+  "pickerSaveFailed": {
+    "message": "Could not save the rule: $1"
+  },
+  "pickerUndo": {
+    "message": "Undo"
+  },
+  "pickerSaved": {
+    "message": "Hidden on $1."
+  },
+  "zapperTitle": {
+    "message": "Remove elements"
+  },
+  "zapperHint": {
+    "message": "Click elements to remove them until the page reloads. Ctrl+Z puts the last one back. Esc quits."
+  },
+  "zapperCount": {
+    "message": "$1 removed"
+  },
+  "zapperUndo": {
+    "message": "Undo"
+  },
+  "zapperDone": {
+    "message": "Done"
+  },
+  "popupToolPick": {
+    "message": "Block element"
+  },
+  "popupToolZap": {
+    "message": "Zap"
+  },
+  "popupToolsUnavailable": {
+    "message": "The page tools work on web pages only."
+  },
+  "popupToolFailed": {
+    "message": "Could not start the tool: $1"
+  },
+  "filtersContextMenu": {
+    "message": "Show \"Block element…\" in the page's right-click menu"
   }
 }
