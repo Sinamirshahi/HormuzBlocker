@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>HormuzBlocker</title>
+    <link rel="stylesheet" href="../shared.css" />
+    <link rel="stylesheet" href="strict.css" />
+  </head>
+  <body>
+    <main class="page">
+      <h1 class="brand"><img src="../../icons/logo.svg" alt="" width="32" height="32" /><span data-i18n="strictTitle"></span></h1>
+      <p data-testid="strict-reason" id="reason"></p>
+      <p class="url"><code data-testid="strict-url" id="url"></code></p>
+      <p class="muted" data-i18n="strictExplain"></p>
+      <div class="buttons">
+        <button type="button" id="back" data-testid="strict-back" data-i18n="strictBack"></button>
+        <button type="button" id="proceed" data-testid="strict-proceed" data-i18n="strictProceed"></button>
+        <button type="button" id="exempt" data-testid="strict-exempt" data-i18n="strictExempt"></button>
+      </div>
+      <p class="error" id="error" hidden></p>
+    </main>
+    <script type="module" src="main.js"></script>
+  </body>
+</html>

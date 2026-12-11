@@ -1,0 +1,16 @@
+.page {
+  max-width: 640px;
+  margin: 10vh auto;
+  padding: 0 20px;
+}
+
+.url code {
+  word-break: break-all;
+}
+
+.buttons {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}

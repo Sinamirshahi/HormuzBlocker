@@ -17,6 +17,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { gzipSync } from 'node:zlib';
 import { registryToData } from './src/shared/scriptletGen.ts';
+import { strictHosts } from './src/shared/strict.ts';
 import { generateCosmetic } from './content.mjs';
 import { generateScriptlets, loadRegistry } from './scriptlets.mjs';
 
@@ -71,6 +72,7 @@ await esbuild.build({
     sw: isTest ? 'test/fixtures/sw-test-entry.ts' : 'src/sw/index.ts',
     'ui/popup/main': 'src/ui/popup/main.tsx',
     'ui/dashboard/main': 'src/ui/dashboard/main.tsx',
+    'ui/strict/main': 'src/ui/strict/main.ts',
   },
 });
 
@@ -162,6 +164,15 @@ await writeFile(path.join(outdir, 'build.json'), JSON.stringify({ compiler: comp
 const registry = await loadRegistry(VENDOR_UBO, path.join(EXT, 'src', 'war'));
 const scriptlets = generateScriptlets(registry, contentSources);
 const cosmetic = generateCosmetic(contentSources);
+// Strict blocking (section 8): per ruleset, the hosts its plain host-blocking
+// rules cover (block, no condition but requestDomains), for the warning-page
+// rule the reconciler builds.
+await mkdir(path.join(outdir, 'rulesets', 'strict'), { recursive: true });
+for (const r of ruleResources) {
+  const rules = JSON.parse(await readFile(path.join(outdir, r.path), 'utf8'));
+  await writeFile(path.join(outdir, 'rulesets', 'strict', `${r.id}.json`), JSON.stringify(strictHosts(rules)));
+}
+
 // For list updates (section 21): the scriptlet registry as data, so the worker
 // can build user scripts from an updated list, and every ruleset's cosmetic
 // and scriptlet filters with their sources, the baseline an update is

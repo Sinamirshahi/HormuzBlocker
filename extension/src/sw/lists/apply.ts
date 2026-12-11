@@ -10,7 +10,7 @@ import { LIST_FETCH } from '../../shared/priorities.ts';
 import { manifestRulesets } from '../../shared/rulesets.ts';
 import { registryFromData, userScriptCode, type RegistryData } from '../../shared/scriptletGen.ts';
 import { getFetchMeta, getListsState, type Settings, type Sites } from '../../shared/storage.ts';
-import { hostsToMatches, stableJson, trustedSiteExcludes } from '../desired.ts';
+import { hostsToMatches, stableJson, type LayerScope } from '../desired.ts';
 import { listHosts, type Catalog } from './catalog.ts';
 import type { BundledUnit } from './compile.ts';
 
@@ -65,7 +65,7 @@ let registry: Promise<ReturnType<typeof registryFromData>> | undefined;
  * whose packaged scriptlet files must then be left out of the content scripts.
  * Without "Allow User Scripts" nothing changes and the packaged ones stay.
  */
-export async function applyUpdatedScriptlets(units: Map<string, BundledUnit>, sites: Sites): Promise<Set<string>> {
+export async function applyUpdatedScriptlets(units: Map<string, BundledUnit>, sites: Sites, scope: LayerScope): Promise<Set<string>> {
   const api = chrome.userScripts;
   const omit = new Set<string>();
   if (!api) return omit;
@@ -77,16 +77,19 @@ export async function applyUpdatedScriptlets(units: Map<string, BundledUnit>, si
       .then(registryFromData);
     registry.catch(() => (registry = undefined));
     const reg = await registry;
-    const exclude = trustedSiteExcludes(sites);
+    void sites;
+    const exclude = scope.exclude;
     for (const [id, u] of withScriptlets) {
       omit.add(id);
       const code = userScriptCode(reg, id, { trusted: true, scriptlets: u.scriptlets! });
       for (const [world, c] of Object.entries(code)) {
         if (!c.all && !c.hosts.length) continue;
+        const matches = scope.matches ?? (c.all ? ['<all_urls>'] : hostsToMatches(c.hosts));
+        if (!matches.length) continue;
         wanted.push({
           id: `hz-upd-${id}-${world.toLowerCase()}`,
           js: [{ code: c.code }],
-          matches: c.all ? ['<all_urls>'] : hostsToMatches(c.hosts),
+          matches,
           ...(exclude.length ? { excludeMatches: exclude } : {}),
           world: (world === 'MAIN' ? 'MAIN' : 'USER_SCRIPT') as chrome.userScripts.ExecutionWorld,
           runAt: 'document_start' as chrome.extensionTypes.RunAt,

@@ -14,6 +14,17 @@ export const LIST = {
 
 export const USER_OFFSET = 100;
 
+/**
+ * Strict blocking of documents (section 8): the redirect to the warning page.
+ * Above list blocks, so a blocked navigation shows the page instead of an
+ * error; below list exceptions, so `@@…$document` still lets the page load.
+ * User filters get the same step plus USER_OFFSET.
+ */
+export const STRICT = 15;
+
+/** "Proceed" on the warning page: lets that host's documents load in that tab (session rule). */
+export const STRICT_PROCEED = 117;
+
 /** Firewall rules occupy 1000–2999 (section 7). */
 export const FIREWALL_MIN = 1000;
 export const FIREWALL_MAX = 2999;

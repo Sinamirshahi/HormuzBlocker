@@ -11,6 +11,7 @@ import { bundledUpdateRange } from '../../shared/ids.ts';
 import { cosmeticDelta, networkDelta, ruleKey, scriptletsChanged, type CosmeticSource, type Delta, type ScriptletLike } from '../../shared/listDelta.ts';
 import { joinParts, resolveIncludes } from '../../shared/listText.ts';
 import { getFetchMeta, getListsState, getListsStatus, KEYS, type RulesetUpdateStatus } from '../../shared/storage.ts';
+import { strictHosts } from '../../shared/strict.ts';
 import { sha256Hex } from '../../shared/userFilters.ts';
 import { refusedRegexes } from '../userfilters.ts';
 import type { Catalog, CatalogRuleset } from './catalog.ts';
@@ -28,10 +29,12 @@ export interface BundledUnit {
   cs: Record<string, Delta>;
   /** The whole updated scriptlet set, when it differs from the bundled one. */
   scriptlets?: ScriptletFilter[];
+  /** Hosts for strict blocking, from the updated rules (section 8). */
+  strict: string[];
   counts: NonNullable<RulesetUpdateStatus['counts']>;
 }
 
-const FORMAT = 1;
+const FORMAT = 2;
 
 async function packagedJson<T>(path: string, gzip = false): Promise<T> {
   const res = await fetch(chrome.runtime.getURL(path));
@@ -90,6 +93,7 @@ async function compileUpdate(rs: CatalogRuleset, texts: Record<string, string>, 
       dnr: net.add,
       cs,
       ...(changedScriptlets ? { scriptlets: result.content.scriptlets } : {}),
+      strict: strictHosts(result.dnr),
       counts: {
         added: net.add.length,
         disabled: net.disable.length,

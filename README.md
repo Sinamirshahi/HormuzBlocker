@@ -8,7 +8,8 @@ A Manifest V3 ad and tracker blocker for Chromium-based browsers (Chrome, Edge, 
 - **Network blocking** with uBlock filters, EasyList, EasyPrivacy and Peter Lowe's list. AdGuard URL Tracking is optional.
 - **YouTube ads.** Video ads and feed ad cards are blocked the way uBlock Origin and uBO Lite do it. Scriptlets remove the ads from the player's data before YouTube reads it, because the ads come from the same servers as the videos, and cosmetic filters hide the ad slots.
 - **Site-specific hiding** of leftover ad boxes (cosmetic filtering), including uBO's procedural filters.
-- **Per-site switch:** blocking can be switched off per site.
+- **Modes per site:** the popup's slider sets a site to Off, Basic (blocking only), Standard (blocking, hiding and site fixes; the default) or Complete (plus generic hiding rules that apply to every site). The dashboard sets the default for all sites.
+- **Strict blocking:** opening a site that a list blocks as a whole shows a warning page first, with "Open it this time" and "Don't warn me again about this site".
 - **Full Blockade:** a text-only mode. Pages load only their text and layout; images, video, scripts, fonts, frames and third-party background requests are blocked on every site except the ones where blocking is off.
 - **Block element:** right-click anything and choose "Block element…", or use the popup's Block element button: the element is selected, you choose how wide the rule should be (with a live count and a preview), and Hide makes it disappear on that site for good. "Just this once" and the popup's Zap button remove elements until the page reloads. Keyboard shortcuts can be assigned at chrome://extensions/shortcuts.
 - **List updates:** the bundled lists update in the browser, on each list's own schedule (every 8 hours for uBlock's quick fixes, every few days for the rest), or at once with "Update now" in the dashboard's Lists tab. An update is applied as changes on top of the lists built into the extension; "Use the bundled version" takes it back. Updated scriptlets (most YouTube fixes) need "Allow User Scripts" switched on for the extension.
@@ -17,7 +18,6 @@ A Manifest V3 ad and tracker blocker for Chromium-based browsers (Chrome, Edge, 
 
 Not yet included:
 - Scriptlet filters (`##+js(…)`) in your own filters: accepted and shown as waiting; they come with subscribed lists (M4d).
-- Generic hiding rules that apply to every site (an optional "Complete" mode).
 - The per-site firewall, the request logger and the Breakage Doctor (see [docs/ROADMAP.md](docs/ROADMAP.md)).
 
 ## Install

@@ -1,10 +1,11 @@
 // Event handlers of the service worker. Registered by index.ts.
 
-import { migrate, RECONCILE_KEYS, removeTmpKeys } from '../shared/storage.ts';
+import { getSettings, migrate, RECONCILE_KEYS, removeTmpKeys, updateSettings } from '../shared/storage.ts';
 import { ensureRuntimeCosmetic, reconcile } from './reconciler.ts';
 import { readRecords } from './runtimeData.ts';
 import { ALARM } from './lists/apply.ts';
 import { runUpdate } from './lists/update.ts';
+import { PROCEED_KEY, type Proceed } from './strict.ts';
 import { endSession, MENU_ID, onToolMessage, startTool, TOOLS, type Hints, type ToolName } from './tools.ts';
 
 async function enableBadge(): Promise<void> {
@@ -77,6 +78,30 @@ export function onMessage(msg: unknown, sender: chrome.runtime.MessageSender, se
     })();
     return true;
   }
+  if (m?.type === 'strict.proceed' || m?.type === 'strict.exempt') {
+    if (!trusted) return false;
+    const tabId = sender.tab?.id;
+    let host = '';
+    try {
+      const u = new URL(String((msg as { url?: unknown }).url));
+      if (u.protocol === 'http:' || u.protocol === 'https:') host = u.hostname;
+    } catch {
+      /* not a URL */
+    }
+    if (!host || (m.type === 'strict.proceed' && tabId === undefined)) return false;
+    void (async () => {
+      if (m.type === 'strict.proceed') {
+        const cur = ((await chrome.storage.local.get(PROCEED_KEY))[PROCEED_KEY] as Proceed[] | undefined) ?? [];
+        if (!cur.some((p) => p.tabId === tabId && p.host === host)) await chrome.storage.local.set({ [PROCEED_KEY]: [...cur, { tabId: tabId!, host }] });
+      } else {
+        const s = await getSettings();
+        await updateSettings({ strictExempt: [...new Set([...(s.strictExempt ?? []), host])].sort() });
+      }
+      const status = await reconcile('strict');
+      sendResponse({ ok: !status.error, ...(status.error ? { error: status.error } : {}) });
+    })();
+    return true;
+  }
   if (m?.type === 'tool.start') {
     if (!trusted) return false;
     const t = msg as { tool?: unknown; tabId?: unknown; hints?: Hints };
@@ -135,9 +160,16 @@ export function onCommand(command: string, tab?: chrome.tabs.Tab): void {
   if (tool && tab?.id !== undefined) void startTool(tool, tab.id);
 }
 
-/** A closed tab's session goes with it. */
+/** A closed tab's session and its "Proceed" exceptions go with it. */
 export function onTabRemoved(tabId: number): void {
   void endSession(tabId);
+  void (async () => {
+    const cur = ((await chrome.storage.local.get(PROCEED_KEY))[PROCEED_KEY] as Proceed[] | undefined) ?? [];
+    if (cur.some((p) => p.tabId === tabId)) {
+      await chrome.storage.local.set({ [PROCEED_KEY]: cur.filter((p) => p.tabId !== tabId) });
+      await reconcile('tab-closed');
+    }
+  })();
 }
 
 /** The list-update alarm (DESIGN.md section 21.2). */

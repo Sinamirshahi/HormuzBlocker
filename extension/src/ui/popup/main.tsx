@@ -4,6 +4,7 @@ import { siteKeyForUrl } from '../../shared/hostname.ts';
 import { getSettings, getSites, getStatus, KEYS, setSite, updateSettings, type ReconcilerStatus } from '../../shared/storage.ts';
 import { num, t } from '../i18n.ts';
 import { SiteRules } from './siteRules.tsx';
+import { entryForMode, MODES, modeOf, switchesFor, type Mode } from '../../shared/modes.ts';
 
 interface TabInfo {
   id: number;
@@ -41,6 +42,7 @@ function Popup() {
   const [applyFailed, setApplyFailed] = useState(false);
   const [count, setCount] = useState<number | undefined>();
   const [status, setStatusState] = useState<ReconcilerStatus | undefined>();
+  const [mode, setMode] = useState<Mode | undefined>();
 
   useEffect(() => {
     void (async () => {
@@ -49,6 +51,7 @@ function Popup() {
       const key = siteKeyForUrl(tb?.url);
       setSiteKey(key);
       if (key) setOn((await getSites())[key]?.network !== false);
+      if (tb?.url && key) setMode(modeOf(switchesFor(await getSites(), await getSettings(), new URL(tb.url).hostname)));
       setBlockade((await getSettings()).blockade === true);
       if (tb) setCount(await blockedCount(tb.id));
       setStatusState(await getStatus());
@@ -87,6 +90,16 @@ function Popup() {
       if (!site) return;
       await setSite(site, on ? { network: false } : null);
       setOn(!on);
+      setMode(on ? 'off' : modeOf(switchesFor(await getSites(), await getSettings(), new URL(tab!.url!).hostname)));
+    });
+
+  /** The mode slider (DESIGN.md section 8): a preset of the site's switches. */
+  const chooseMode = (m: Mode) =>
+    apply(async () => {
+      if (!site) return;
+      await setSite(site, entryForMode(await getSettings(), m));
+      setMode(m);
+      setOn(m !== 'off');
     });
 
   const toggleBlockade = () =>
@@ -130,6 +143,28 @@ function Popup() {
             <button type="button" class="primary" data-testid="toggle" disabled={applying} onClick={() => void toggle()}>
               {on ? t('popupTurnOff') : t('popupTurnOn')}
             </button>
+          </div>
+          <div class="mode">
+            <label for="mode">{t('popupMode', mode ? t(`mode_${mode}`) : t('modeCustom'))}</label>
+            <input
+              id="mode"
+              type="range"
+              min="0"
+              max="3"
+              step="1"
+              data-testid="mode"
+              disabled={applying}
+              value={String(MODES.indexOf(mode ?? 'standard'))}
+              onChange={(e) => void chooseMode(MODES[Number((e.target as HTMLInputElement).value)]!)}
+            />
+            <div class="ticks muted">
+              {MODES.map((m) => (
+                <span key={m}>{t(`mode_${m}`)}</span>
+              ))}
+            </div>
+            <p class="help muted" data-testid="mode-help">
+              {mode ? t(`modeHelp_${mode}`) : t('modeHelpCustom')}
+            </p>
           </div>
         </>
       )}

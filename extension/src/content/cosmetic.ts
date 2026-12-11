@@ -14,13 +14,15 @@
 
 import { documentHostname, hostnameKeys, isSameOrSub } from './keys.ts';
 import { ProceduralEngine, type Task } from './procedural.ts';
-import { runtimeFrom, type Entry, type Runtime } from './runtime.ts';
+import { runtimeFrom, switchesFrom, type Entry, type Runtime } from './runtime.ts';
 
 interface Bucket {
   r: string;
   s: Entry[];
   h: Record<string, number[]>;
   off?: { elemhide?: string[]; specifichide?: string[] };
+  /** Generic filters (the "Complete" mode, section 8): by class or id token, unkeyed, and $generichide hosts. */
+  g?: { low: Record<string, number[]>; high: number[]; off?: string[] };
 }
 
 /** For the page tools, in the same isolated world (DESIGN.md 19.3, "Tools API"). */
@@ -61,6 +63,12 @@ if (!state.run) {
   let runtime: Runtime | undefined;
   /** Rules a page tool added in this page (section 19.3). */
   const added: Entry[] = [];
+  /** Class (".x") and id ("#x") tokens seen in the page, for generic filters. */
+  const tokens = new Set<string>();
+  let watching = false;
+
+  /** The list layers for this page, from `cs:switches` (section 8); on until known. */
+  let switches: { cosmetic?: boolean; generic?: boolean } = {};
 
   /**
    * Packaged entries per ruleset, with the ruleset's update applied (section
@@ -74,11 +82,25 @@ if (!state.run) {
     for (const r of new Set([...byRuleset.keys(), ...(runtime?.deltas.keys() ?? [])])) {
       const list = byRuleset.get(r) ?? [];
       const deltas = runtime?.deltas.get(r);
-      const removedOff = new Set(keys.filter((k) => deltas?.get(k)?.roff.length));
-      const off = list.flatMap((b) => [...(b.off?.elemhide ?? []), ...(b.off?.specifichide ?? [])]).filter((h) => !removedOff.has(h));
-      if (off.some((h) => isSameOrSub(hn, h)) || keys.some((k) => deltas?.get(k)?.off.length)) continue;
+      // The list's own switches: $elemhide turns off all its hiding here, $specifichide only its site-specific part.
+      const removed = (kind: 'all' | 'specific') => new Set(keys.filter((k) => deltas?.get(k)?.roff.includes(kind)));
+      const offHere = (hostsOff: string[], kind: 'all' | 'specific') => {
+        const gone = removed(kind);
+        return hostsOff.some((h) => !gone.has(h) && isSameOrSub(hn, h)) || keys.some((k) => deltas?.get(k)?.off.includes(kind));
+      };
+      if (offHere(list.flatMap((b) => b.off?.elemhide ?? []), 'all')) continue;
+      const noSpecific = offHere(list.flatMap((b) => b.off?.specifichide ?? []), 'specific');
       const chosen = new Map<string, Entry>();
       const excepted = new Set<string>();
+      for (const b of list) {
+        if (!b.g || b.g.off?.some((h) => isSameOrSub(hn, h)) || switches.generic === false) continue;
+        const refs = [...b.g.high];
+        for (const t of tokens) for (const ref of b.g.low[t] ?? []) refs.push(ref);
+        for (const ref of refs) {
+          const e = b.s[ref - 1];
+          if (e !== undefined) chosen.set(JSON.stringify(e), e);
+        }
+      }
       for (const key of keys) {
         const state = new Map<string, { e: Entry; sign: 1 | -1 }>();
         for (const b of list) {
@@ -89,7 +111,7 @@ if (!state.run) {
             if (ref < 0 || !state.has(id)) state.set(id, { e, sign: ref > 0 ? 1 : -1 });
           }
         }
-        const d = deltas?.get(key);
+        const d = switches.cosmetic === false ? undefined : deltas?.get(key);
         if (d) {
           for (const e of d.rs) if (state.get(JSON.stringify(e))?.sign === 1) state.delete(JSON.stringify(e));
           for (const e of d.rx) if (state.get(JSON.stringify(e))?.sign === -1) state.delete(JSON.stringify(e));
@@ -97,8 +119,8 @@ if (!state.run) {
           for (const e of d.x) state.set(JSON.stringify(e), { e, sign: -1 });
         }
         for (const [id, { e, sign }] of state) {
-          if (sign > 0) chosen.set(id, e);
-          else excepted.add(id);
+          if (sign < 0) excepted.add(id);
+          else if (!noSpecific) chosen.set(id, e);
         }
       }
       for (const [id, e] of chosen) if (!excepted.has(id)) out.push(e);
@@ -187,7 +209,7 @@ if (!state.run) {
   // first moments after a browser start), ask the worker.
   const loadRuntime = async () => {
     if (!hn) return;
-    const wanted = ['cs:*', ...keys.map((k) => `cs:${k}`)];
+    const wanted = ['cs:*', 'cs:switches', ...keys.map((k) => `cs:${k}`)];
     let records: Record<string, unknown> | undefined;
     try {
       const got: Record<string, unknown> = await chrome.storage.session.get(['cs:ready', ...wanted]);
@@ -199,6 +221,7 @@ if (!state.run) {
       records = ((await chrome.runtime.sendMessage({ type: 'hz:cs', keys: wanted }).catch(() => undefined)) as Record<string, unknown> | undefined) ?? {};
     }
     runtime = runtimeFrom(records, keys);
+    switches = switchesFrom(records['cs:switches'], hosts);
     apply();
   };
 
@@ -227,9 +250,51 @@ if (!state.run) {
     true,
   );
 
+  // Generic filters apply once their class or id appears in the page.
+  let pending = false;
+  const collect = (el: Element): boolean => {
+    let hit = false;
+    if (el.id && !tokens.has(`#${el.id}`)) {
+      tokens.add(`#${el.id}`);
+      hit = true;
+    }
+    for (const c of el.classList) {
+      if (!tokens.has(`.${c}`)) {
+        tokens.add(`.${c}`);
+        hit = true;
+      }
+    }
+    return hit;
+  };
+  const scan = (root: ParentNode): boolean => {
+    let hit = root instanceof Element ? collect(root) : false;
+    for (const el of root.querySelectorAll('[id],[class]')) hit = collect(el) || hit;
+    return hit;
+  };
+  const relevant = () => buckets.some((b) => b.g && Object.keys(b.g.low).some((t) => tokens.has(t)));
+  const watch = () => {
+    if (watching) return;
+    watching = true;
+    if (scan(document)) apply();
+    new MutationObserver((records) => {
+      let hit = false;
+      for (const r of records) {
+        if (r.type === 'attributes') hit = (r.target instanceof Element && collect(r.target)) || hit;
+        else for (const n of r.addedNodes) if (n instanceof Element) hit = scan(n) || hit;
+      }
+      if (!hit || pending) return;
+      pending = true;
+      queueMicrotask(() => {
+        pending = false;
+        if (relevant()) apply();
+      });
+    }).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'id'] });
+  };
+
   state.run = () => {
     if (state.q.length === 0) return;
     buckets.push(...state.q.splice(0));
+    if (buckets.some((b) => b.g)) watch();
     if (hn) apply();
   };
   state.run();

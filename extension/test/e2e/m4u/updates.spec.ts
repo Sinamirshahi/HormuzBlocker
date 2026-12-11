@@ -175,9 +175,9 @@ test('automatic updates come from the alarm with no page open; manual mode waits
 
 test('requests: no cookies, a conditional request the second time, a 304 changes nothing, and a blocked list host stays reachable for the extension only', async ({ context, sw, server, extensionId }) => {
   const dash = await setup(context, sw, server, extensionId);
-  server.route('lists.test', '/set-cookie', { type: 'text/html', body: '<p>cookie</p>', headers: { 'set-cookie': 'hz=1; Path=/' } });
+  // A cookie for the list host, which list requests must not carry.
+  await context.addCookies([{ name: 'hz', value: '1', domain: 'lists.test', path: '/' }]);
   const page = await context.newPage();
-  await page.goto(server.url('lists.test', '/set-cookie'));
   serve(server, V2);
   await updateNow(dash);
   const rulesAfterFirst = await updateRules(sw);

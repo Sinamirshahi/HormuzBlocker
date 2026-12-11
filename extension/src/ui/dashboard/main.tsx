@@ -3,7 +3,8 @@ import { useCallback, useEffect, useState } from 'preact/hooks';
 import { checkStaticBudget, STATIC_REGEX_LIMIT } from '../../shared/budgets.ts';
 import { normalizeSiteKey } from '../../shared/hostname.ts';
 import { loadRulesetIndex, manifestRulesets, rulesetCost, type RulesetIndex } from '../../shared/rulesets.ts';
-import { getListsStatus, getSettings, getSites, getStatus, setSite, updateSettings, type ReconcilerStatus, type Sites } from '../../shared/storage.ts';
+import { getListsStatus, getSettings, getSites, getStatus, setSite, updateSettings, type ReconcilerStatus, type Settings, type Sites } from '../../shared/storage.ts';
+import { DEFAULT_MODES, defaultMode, modeOf, switchesFor } from '../../shared/modes.ts';
 import { desiredRulesets } from '../../sw/desired.ts';
 import { num, t } from '../i18n.ts';
 import { MyFilters } from './filters.tsx';
@@ -115,12 +116,17 @@ function Lists({ index, status, version }: { index: RulesetIndex; status: Reconc
 
 function SitesTab({ version }: { version: number }) {
   const [sites, setSites] = useState<Sites>({});
+  const [settings, setSettingsState] = useState<Settings>({ schemaVersion: 1 });
   const [input, setInput] = useState('');
   const [error, setError] = useState(false);
   useEffect(() => void getSites().then(setSites), [version]);
+  useEffect(() => void getSettings().then(setSettingsState), [version]);
 
   const off = Object.keys(sites)
     .filter((k) => sites[k]?.network === false)
+    .sort();
+  const custom = Object.keys(sites)
+    .filter((k) => sites[k]?.network !== false)
     .sort();
 
   const add = async (e: Event) => {
@@ -147,6 +153,19 @@ function SitesTab({ version }: { version: number }) {
             </button>
           </li>
         ))}
+        {custom.map((k) => {
+          const m = modeOf(switchesFor(sites, settings, k));
+          return (
+            <li key={k} data-site-mode={k}>
+              <span>
+                {k}: {m ? t(`mode_${m}`) : t('modeCustom')}
+              </span>
+              <button type="button" onClick={() => void setSite(k, null)}>
+                {t('sitesReset')}
+              </button>
+            </li>
+          );
+        })}
       </ul>
       <form class="add" onSubmit={add}>
         <label for="add-site">{t('sitesAddLabel')}</label>
@@ -154,6 +173,45 @@ function SitesTab({ version }: { version: number }) {
         <button type="submit">{t('sitesAdd')}</button>
       </form>
       {error && <p class="error">{t('sitesInvalid')}</p>}
+      <h2>{t('settingsTitle')}</h2>
+      <label class="setting">
+        <span>{t('settingsDefaultMode')}</span>{' '}
+        <select data-testid="default-mode" value={defaultMode(settings)} onChange={(e) => {
+            const v = (e.target as HTMLSelectElement).value as 'basic' | 'standard' | 'complete';
+            setSettingsState({ ...settings, mode: v });
+            void updateSettings({ mode: v });
+          }}>
+          {DEFAULT_MODES.map((m) => (
+            <option key={m} value={m}>
+              {t(`mode_${m}`)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p class="muted">{t(`modeHelp_${defaultMode(settings)}`)}</p>
+      <label class="setting">
+        <input type="checkbox" data-testid="strict-blocking" checked={settings.strictBlocking !== false} onChange={(e) => {
+            const v = (e.target as HTMLInputElement).checked;
+            setSettingsState({ ...settings, strictBlocking: v });
+            void updateSettings({ strictBlocking: v });
+          }} />
+        <span>{t('settingsStrict')}</span>
+      </label>
+      {(settings.strictExempt ?? []).length > 0 && (
+        <div data-testid="strict-exempt-list">
+          <p class="muted">{t('settingsExempt')}</p>
+          <ul>
+            {(settings.strictExempt ?? []).map((h) => (
+              <li key={h}>
+                <span>{h}</span>{' '}
+                <button type="button" onClick={() => void updateSettings({ strictExempt: (settings.strictExempt ?? []).filter((x) => x !== h) })}>
+                  {t('settingsExemptRemove')}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   );
 }

@@ -8,15 +8,17 @@
 
 import { checkStaticBudget } from '../shared/budgets.ts';
 import { loadContentIndex } from '../shared/content.ts';
-import { DYNAMIC, inRange, SYSTEM_RULES, type Range } from '../shared/ids.ts';
+import { DYNAMIC, inRange, SESSION, SYSTEM_RULES, type Range } from '../shared/ids.ts';
+import { defaultMode, PRESETS } from '../shared/modes.ts';
 import { loadRulesetIndex, manifestRulesets, rulesetCost } from '../shared/rulesets.ts';
-import { applyStorageAccessLevels, getSettings, getSites, setStatus, type ReconcilerStatus, type Settings } from '../shared/storage.ts';
+import { applyStorageAccessLevels, getSettings, getSites, setStatus, type ReconcilerStatus, type Settings, type Sites } from '../shared/storage.ts';
 import {
   actionPresentation,
   blockadeRules,
   desiredContentScripts,
   desiredRulesets,
   hashOf,
+  layerScope,
   normalizeContentScript,
   siteSwitchRules,
   stableJson,
@@ -26,6 +28,7 @@ import { refillRuntimeCosmetic } from './runtimeData.ts';
 import { applyBundledRules, applyListAlarm, applyUpdatedScriptlets, listFetchRules } from './lists/apply.ts';
 import { loadCatalog } from './lists/catalog.ts';
 import { ensureBundledUnits } from './lists/compile.ts';
+import { PROCEED_KEY, proceedRules, strictRules, type Proceed } from './strict.ts';
 import { applyContextMenu } from './tools.ts';
 import { ensureUserUnit, recordUserFiltersError, type UserUnit } from './userfilters.ts';
 
@@ -70,6 +73,7 @@ async function runOnce(reason: string): Promise<ReconcilerStatus> {
   let contentScripts = 0;
   let userUnit: UserUnit | undefined;
   let bundledHash: string | null = null;
+  const replaceOwner = ownerReplacer();
 
   try {
     // Full Blockade first: a failure in a later step must not leave the
@@ -114,24 +118,39 @@ async function runOnce(reason: string): Promise<ReconcilerStatus> {
       await recordUserFiltersError(msg);
       throw new Error(`user filters: ${msg}`);
     }
-    await replaceOwner(DYNAMIC.USER_FILTERS, userUnit.dnr);
 
     // Updates of the bundled lists (section 21), for the rulesets that are
     // actually enabled.
     const enabledNow = await dnr().getEnabledRulesets();
     const catalog = await loadCatalog();
-    await replaceOwner(SYSTEM_RULES.LIST_FETCH, listFetchRules(catalog, chrome.runtime.id));
     const bundled = await ensureBundledUnits(catalog, enabledNow, !!chrome.userScripts);
     bundledHash = hashOf([...bundled].map(([id, u]) => [id, u.hash]));
+
+    // Pages read the runtime cosmetic data at document_start: refresh it
+    // before the slower rule steps, so a page loaded now already gets it.
+    const refill = await refillRuntimeCosmetic({
+      user: userUnit.cs,
+      bundled: Object.fromEntries([...bundled].map(([id, u]) => [id, u.cs])),
+      switches: switchesRecord(sites, settings),
+    });
+    if (refill.overBudget) throw new Error('runtime cosmetic data over budget');
+
+    await replaceOwner(DYNAMIC.USER_FILTERS, userUnit.dnr);
+    await replaceOwner(SYSTEM_RULES.LIST_FETCH, listFetchRules(catalog, chrome.runtime.id));
     await applyBundledRules(bundled, replaceOwner);
 
-    const refill = await refillRuntimeCosmetic({ user: userUnit.cs, bundled: Object.fromEntries([...bundled].map(([id, u]) => [id, u.cs])) });
-    if (refill.overBudget) throw new Error('runtime cosmetic data over budget');
+    // Strict blocking of documents (section 8).
+    await replaceOwner(
+      SYSTEM_RULES.STRICT,
+      await strictRules(settings, manifestRulesets().map((r) => r.id), enabledNow, new Map([...bundled].map(([id, u]) => [id, u.strict])), userUnit.dnr),
+    );
+    const proceed = ((await chrome.storage.local.get(PROCEED_KEY))[PROCEED_KEY] as Proceed[] | undefined) ?? [];
+    await replaceSessionOwner(SESSION.STRICT_PROCEED, proceedRules(proceed));
 
     // Content scripts (cosmetic filtering, scriptlets), with updated
     // scriptlet sets as user scripts where "Allow User Scripts" is on.
-    const omit = await applyUpdatedScriptlets(bundled, sites);
-    const scripts = desiredContentScripts(contentIndex, enabledNow, sites, omit);
+    const omit = await applyUpdatedScriptlets(bundled, sites, layerScope(sites, settings, 'scriptlets'));
+    const scripts = desiredContentScripts(contentIndex, enabledNow, sites, omit, settings);
     await replaceContentScripts(scripts);
     contentScripts = scripts.length;
 
@@ -147,7 +166,7 @@ async function runOnce(reason: string): Promise<ReconcilerStatus> {
     ...(error ? { error } : {}),
     refused,
     enabledRulesets: await dnr().getEnabledRulesets().catch(() => []),
-    dynamicRules: (await dnr().getDynamicRules().catch(() => [])).length,
+    dynamicRules: await replaceOwner.count().catch(() => 0),
     contentScripts,
     // The setting, not the rules: they carry the extension id, which differs per install.
     desiredHash: hashOf({ wanted, siteRules, blockade: settings.blockade === true, user: userUnit?.hash ?? null, bundled: bundledHash }),
@@ -191,10 +210,50 @@ async function applyActionPresentation(settings: Settings): Promise<void> {
   await chrome.action.setTitle({ title });
 }
 
-/** Replaces one owner's dynamic rules in a single atomic update, if they differ. */
-async function replaceOwner(range: Range, rules: Rule[]): Promise<void> {
-  const existing = (await dnr().getDynamicRules()).filter((r) => inRange(r.id, range));
+/** Replaces one owner's session rules in a single update, if they differ. */
+async function replaceSessionOwner(range: Range, rules: Rule[]): Promise<void> {
+  const existing = (await dnr().getSessionRules()).filter((r) => inRange(r.id, range));
   const norm = (rs: Rule[]) => stableJson([...rs].sort((a, b) => a.id - b.id));
   if (norm(existing) === norm(rules)) return;
-  await dnr().updateDynamicRules({ removeRuleIds: existing.map((r) => r.id), addRules: rules });
+  await dnr().updateSessionRules({ removeRuleIds: existing.map((r) => r.id), addRules: rules });
+}
+
+/**
+ * The list layers for cosmetic.js (section 8): the default mode's, and each
+ * site's own where it sets them. Changes with the sites and the default mode.
+ */
+function switchesRecord(sites: Sites, settings: Settings): unknown {
+  const d = PRESETS[defaultMode(settings)];
+  const s: Record<string, { cosmetic?: boolean; generic?: boolean }> = {};
+  for (const [k, v] of Object.entries(sites)) {
+    if (v.network === false || (v.cosmetic === undefined && v.generic === undefined)) continue;
+    s[k] = { ...(v.cosmetic !== undefined ? { cosmetic: v.cosmetic } : {}), ...(v.generic !== undefined ? { generic: v.generic } : {}) };
+  }
+  return { d: { cosmetic: d.cosmetic, generic: d.generic }, s };
+}
+
+/** Replaces one owner's dynamic rules in a single atomic update, if they differ. */
+/**
+ * Replaces owners' dynamic rules, each in a single atomic update, if they
+ * differ. One instance per run reads the browser's rules once and keeps its
+ * copy current: the strict-blocking rules alone are about 2 MB, so reading
+ * them for every owner made each run slow.
+ */
+function ownerReplacer(): ((range: Range, rules: Rule[]) => Promise<void>) & { count(): Promise<number> } {
+  let current: Promise<Rule[]> | undefined;
+  const norm = (rs: Rule[]) => stableJson([...rs].sort((a, b) => a.id - b.id));
+  const replace = async (range: Range, rules: Rule[]) => {
+    current ??= dnr().getDynamicRules();
+    const all = await current;
+    const existing = all.filter((r) => inRange(r.id, range));
+    if (norm(existing) === norm(rules)) return;
+    try {
+      await dnr().updateDynamicRules({ removeRuleIds: existing.map((r) => r.id), addRules: rules });
+    } catch (err) {
+      current = undefined;
+      throw err;
+    }
+    current = Promise.resolve([...all.filter((r) => !inRange(r.id, range)), ...rules]);
+  };
+  return Object.assign(replace, { count: async () => (await (current ??= dnr().getDynamicRules())).length });
 }

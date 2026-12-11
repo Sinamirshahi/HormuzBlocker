@@ -15,8 +15,9 @@ export interface RefillResult {
 }
 
 /** Makes storage.session hold exactly the records for these sources. */
-export async function refillRuntimeCosmetic(sources: { user: Record<string, Part>; bundled?: Record<string, Record<string, unknown>> }): Promise<RefillResult> {
-  let records = sessionRecords(sources.user, sources.bundled);
+export async function refillRuntimeCosmetic(sources: { user: Record<string, Part>; bundled?: Record<string, Record<string, unknown>>; switches?: unknown }): Promise<RefillResult> {
+  let records: Record<string, unknown> = sessionRecords(sources.user, sources.bundled);
+  if (sources.switches) records['cs:switches'] = sources.switches;
   let bytes = recordsBytes(records);
   let overBudget = false;
   if (bytes > RUNTIME_COSMETIC_BYTES) {

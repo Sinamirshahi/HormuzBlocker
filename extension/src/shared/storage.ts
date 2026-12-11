@@ -4,10 +4,16 @@
 
 export const SCHEMA_VERSION = 1;
 
-/** Per-site switches (M2: network only; M3 adds the content layers). */
+/** Per-site switches (DESIGN.md section 8); absent means "as the default mode". */
 export interface SiteSettings {
   /** false: the site is trusted, nothing is blocked there. */
   network?: boolean;
+  /** Specific and procedural cosmetic filters from the lists. */
+  cosmetic?: boolean;
+  /** Generic cosmetic filters from the lists. */
+  generic?: boolean;
+  /** Scriptlet injection from the lists. */
+  scriptlets?: boolean;
 }
 
 export interface Settings {
@@ -20,6 +26,12 @@ export interface Settings {
   contextMenu?: boolean;
   /** List updates: automatic (default) or only on request (section 21). */
   listUpdates?: 'auto' | 'manual';
+  /** The global default mode (section 8); standard when absent. */
+  mode?: 'basic' | 'standard' | 'complete';
+  /** Strict blocking of documents (section 8, "Strict blocking"); on when absent. */
+  strictBlocking?: boolean;
+  /** Hosts the user asked not to be warned about again. */
+  strictExempt?: string[];
 }
 
 /** The user's own filters, in uBO's syntax (DESIGN.md section 19.2). */

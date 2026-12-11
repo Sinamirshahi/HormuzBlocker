@@ -175,7 +175,11 @@ export function MyFilters({ version }: { version: number }) {
         </p>
       )}
       <label class="setting">
-        <input type="checkbox" data-testid="setting-context-menu" checked={menu} onChange={(e) => void updateSettings({ contextMenu: (e.target as HTMLInputElement).checked })} />
+        <input type="checkbox" data-testid="setting-context-menu" checked={menu} onChange={(e) => {
+            const v = (e.target as HTMLInputElement).checked;
+            setMenu(v);
+            void updateSettings({ contextMenu: v });
+          }} />
         <span>{t('filtersContextMenu')}</span>
       </label>
       {problems.length > 0 && (

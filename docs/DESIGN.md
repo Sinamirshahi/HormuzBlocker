@@ -322,6 +322,9 @@ All of this lives in `shared/priorities.ts`, `shared/ids.ts` and `shared/budgets
 | 30 / 31 | list `important` block / redirect | Beats list exceptions. |
 | +100 | the same five steps for user filters (110 to 131) | D11. |
 | 1000–2999 | firewall (section 7) | Overrides all filters. |
+| 15 | strict blocking: list hosts (section 8) | Above list blocks, so a blocked navigation shows the warning page; below list exceptions. |
+| 115 | strict blocking: the user's own hosts | The same step for user filters. |
+| 117 | "Open it this time" on the warning page (session) | Above both strict steps, for one host in one tab. |
 | 4000 | Full Blockade (section 11) | Above every filter and the firewall, so no exception can let a non-text request through. Below trusted sites and per-tab overrides, which stay exempt. |
 | 4500 | the extension's own list downloads (`LIST_FETCH`, section 21.2) | Above every filter and the firewall, so no rule can stop the extension from updating its lists. Its condition (initiator: the extension) keeps it away from web pages. |
 | 5000 | site switched off ("trusted site") | |
@@ -331,14 +334,14 @@ All of this lives in `shared/priorities.ts`, `shared/ids.ts` and `shared/budgets
 
 | Range | Owner |
 |-------|-------|
-| 1–999 | system rules: 1–9 Full Blockade, 10–19 list downloads, 20–999 privacy switches |
+| 1–999 | system rules: 1–9 Full Blockade, 10–19 list downloads, 20–39 strict blocking, 40–999 privacy switches |
 | 1,000–9,999 | per-site switches |
 | 10,000–99,999 | firewall |
 | 100,000–199,999 | user filters |
 | 200,000 + 50,000·k | subscribed list in slot k (k = 0…15) |
 | 1,000,000 + 100,000·r | update of the bundled ruleset with index r in `rulesets/index.json` (section 21) |
 
-Session rule ids: 1–4,999 tab overrides, 5,000–9,999 Doctor. An id therefore identifies its owner, which the logger uses.
+Session rule ids: 1–4,999 tab overrides, 5,000–9,999 Doctor, 10,000–10,999 "Open it this time" (strict blocking). An id therefore identifies its owner, which the logger uses.
 
 ### Budget
 
@@ -447,7 +450,12 @@ Each site (a hostname, inheriting from its parent domains, then from the global 
 
 The popup slider is a preset over these: **Off** (all off), **Basic** (network only), **Standard** (network, cosmetic, scriptlets; the default), **Complete** (all four). The dashboard exposes the individual switches. The firewall of section 7 is separate and applies in every mode except Off. Full Blockade (section 11) is separate from these presets too: it is a global text-only mode, not a filtering level. (The top preset was called "Full" until v1.5; it was renamed so that it cannot be confused with Full Blockade.)
 
-Implemented so far (M3, part 1): the `network` switch only. A trusted site (network off) gets no content scripts at all, through `excludeMatches` on every registration. The cosmetic runtime (`hz-cosmetic`) is registered on every other page even when no ruleset has data for it, because it also applies the user's filters (19.3). The `cosmetic`, `generic` and `scriptlets` switches, the slider, and generic cosmetic filtering itself are still to do (ROADMAP M3).
+How the switches are applied (`shared/modes.ts`, `layerScope()` in `sw/desired.ts`):
+- A site entry stores only what differs from the default mode; a host takes the entry of its nearest parent domain. The global default is Basic, Standard (when unset) or Complete; Off exists per site only, as `network: false`.
+- `network` off: a trusted site. It gets no content scripts at all (`excludeMatches` on every registration) and the rule pair above.
+- `cosmetic`, `generic`, `scriptlets`: each list layer is its own set of registrations (hostname buckets, `hz-generic-<ruleset>`, `hz-scriptlets-*` and the user scripts of updated lists, 21.4). With the layer on in the default mode, sites that switch it off are excluded; with it off, the registration runs only on sites that switch it on.
+- The cosmetic runtime (`hz-cosmetic`) runs on every page that is not trusted, whatever the layers: it applies the user's own filters, which follow every mode except Off (D11: the user wrote them), and it records right-clicks for the picker. For list data that reaches it at runtime (updates, 21.4) it reads the switches from the record `cs:switches` in `storage.session`: `{ d: { cosmetic, generic }, s: { <site>: { cosmetic?, generic? } } }`.
+- The popup's slider writes the site entry for a preset; choosing the default removes it. The dashboard's Sites tab lists the entries with Reset, and sets the default mode.
 
 ### Registered content scripts
 
@@ -469,7 +477,7 @@ File generation: the Rust CLI emits `rulesets/content/<id>.json` (parsed, valida
   - All three run synchronously at `document_start` before any page script, and nothing is left on `window` (tested).
   - `trusted-*` scriptlets need a trusted source; unknown names are reported by the build.
 - **`extension/content.mjs`**: specific cosmetic filters are grouped by hostname into buckets of about 400 hostnames, so a page loads only the selectors that can apply to it (the core lists give 25 buckets, 740 KB in total). This departs from the earlier plan of one data file per ruleset on every page, which would have meant parsing about 1.5 MB in every frame. Each bucket pushes `{ r, s, h, off? }` into `self.hzCosmetic.q` (the isolated world, invisible to the page), and the runtime drains the queue whichever loads first.
-- Generic cosmetic filters (`##.ad-banner`, 13,770 in core) are counted but not packaged yet; they belong to the "Complete" mode.
+- Generic cosmetic filters (`##.ad-banner`; 13,955 in core after includes) go into one more file per ruleset, `cosmetic/<id>/generic.js`, registered where the generic layer is on (the Complete mode). Each is keyed by the class or id token its selector starts with, after an optional tag (13,409 in core), or else is "high" (546, mostly attribute selectors). Generic exceptions without hosts cancel their filter at build time; `~host` exclusions become exceptions of that ruleset on that host; the list's `$generichide` hosts are carried in the file.
 
 ### `cosmetic.js`
 
@@ -490,7 +498,16 @@ File generation: the Rust CLI emits `rulesets/content/<id>.json` (parsed, valida
 
 Why two sheets: through the worker alone, the CSS arrives about 15 ms after `document_start` when the worker is awake. When it is asleep, which is the usual state for the first page after 30 seconds idle, it takes 200 to 400 ms and lands after first paint (VERIFIED.md check 10). The provisional sheet covers that gap; the user-origin sheet is the durable one.
 
-`generic.js` collects class and id tokens from the DOM (initial scan, then MutationObserver, batched), looks them up in `genericLow`, and injects new matches through the same path. `genericHigh` selectors are injected once.
+Generic filters are applied by the same runtime, once a generic file has arrived: it collects class and id tokens from the DOM (a scan, then a MutationObserver on children and on `class` and `id`), and applies a ruleset's keyed entries for the tokens seen plus its high entries, through the same two-sheet path, minus that ruleset's exceptions for the page's hostname keys. A list's `$elemhide` turns off all its hiding on a host; `$specifichide` only its site-specific part, so its generic filters still apply there.
+
+### Strict blocking
+
+A list filter that blocks a whole host without type options (`||host^`, a hosts-file line) also stops navigation to that host, with a warning page, as in uBlock Origin (and uBO Lite, where it is on by default). Without it, such a host stays reachable as a page: rules without `resourceTypes` never match `main_frame` (section 2).
+- **Hosts.** A plain host-blocking rule is a `block` at a list or user block priority whose only condition is `requestDomains` (`shared/strict.ts`). The build writes each ruleset's hosts to `rulesets/strict/<id>.json` (92,959 for core); an applied update carries its own list (21.4); the user's own come from their compile unit.
+- **Rules.** The redirect needs the extension's id in a `regexSubstitution`, so the rules are dynamic, written by the reconciler: per enabled ruleset one rule, `redirect` to `ui/strict/index.html?r=<ruleset>#<blocked URL>` with `regexFilter: "^https?://.*$"`, the hosts as `requestDomains`, `resourceTypes: ["main_frame"]`, priority `STRICT` (15): above list blocks, so a blocked navigation shows the page rather than an error, below list exceptions (20), so `@@…$document` still lets the page load. The user's own hosts: one more rule at `USER_OFFSET + STRICT` (115). Ids: `SYSTEM_RULES.STRICT` (20–39). Chrome accepts the 93,000-host rule.
+- **The page** (`ui/strict/`, web accessible) names the host and the list, and offers Go back, "Open it this time" and "Don't warn me again about this site". Its buttons act only for a trusted click in a top-level page.
+- **Open it this time:** a `tmp.strict.proceed` entry `{ tabId, host }`, which the reconciler turns into a session rule `allow` for that host's `main_frame` in that tab at `STRICT_PROCEED` (117), ids `SESSION.STRICT_PROCEED`. It goes when the tab closes. The list's other rules still apply to what the page loads.
+- **Don't warn me again:** the host joins `settings.strictExempt`, which every strict rule excludes. The Sites tab lists them, and switches strict blocking off as a whole (`settings.strictBlocking`).
 
 ### Scriptlets from runtime sources (D8)
 
@@ -595,7 +612,7 @@ diff → updateDynamicRules / updateSessionRules / updateEnabledRulesets / updat
 - Before it applies user filters or list updates it makes sure their compile units match the current text (19.2, 21.3). These are the only steps that load WASM, and only when a text has changed.
 - Runs are serialised through one promise queue. Each run recomputes from current storage, so a run that is killed half-way is repaired by the next one.
 - Each owner's rules are replaced as a unit with a single `updateDynamicRules({ removeRuleIds, addRules })`, which is atomic.
-- Every run diffs the desired state against what the browser reports (`getEnabledRulesets`, `getDynamicRules`, …), which is cheap. There is no short-circuit on a stored hash: the browser's state can change behind the extension's back (an update resets enabled rulesets to the manifest defaults). The status records a hash of the desired state for comparisons (M8 import/export).
+- Every run diffs the desired state against what the browser reports (`getEnabledRulesets`, `getDynamicRules`, …), which is cheap. It reads the dynamic rules once per run and keeps its copy current as it replaces owners: with the strict-blocking rules the list is about 2 MB, and reading it per owner made a run take 420 ms instead of about 115 ms. There is no short-circuit on a stored hash: the browser's state can change behind the extension's back (an update resets enabled rulesets to the manifest defaults). The status records a hash of the desired state for comparisons (M8 import/export).
 - Each run writes its status (`ok`, `error`, refused rulesets with the reason, enabled rulesets) to `storage.local` under `reconciler`; the popup and dashboard show it.
 - UI code never calls DNR or scripting APIs to change state. It writes configuration to storage and waits for the reconciler's status.
 
@@ -977,7 +994,7 @@ A candidate is kept only if `document.querySelectorAll` accepts it, its matches 
 
 **Saving.** `hz:tool.save` with the lines. The filter's host is the one in the boot data. On success the picker calls `tools.add(entry)` so the element stays hidden without a reload, shows "Hidden on example.com. Undo" for six seconds, and quits. Undo sends `hz:tool.undo` and shows the element again.
 
-**Where a rule would not apply.** On a trusted site, or where the site's `cosmetic` switch is off, **Hide** is disabled and the panel says why. **Just this once** still works.
+**Where a rule would not apply.** On a trusted site **Hide** is disabled and the panel says why; **Just this once** still works. (A site whose list cosmetic layer is off still applies the user's own rules, section 8.)
 
 ### 19.8 Zapper
 

@@ -59,6 +59,16 @@
       "matches": [
         "<all_urls>"
       ]
+    },
+    {
+      "resources": [
+        "ui/strict/*",
+        "ui/shared.css",
+        "icons/logo.svg"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
     }
   ],
   "commands": {

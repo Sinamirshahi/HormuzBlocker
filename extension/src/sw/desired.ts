@@ -5,6 +5,7 @@ import type { ContentIndex, World } from '../shared/content.ts';
 import { DYNAMIC, SYSTEM_RULES } from '../shared/ids.ts';
 import { parentDomains } from '../shared/hostname.ts';
 import { BLOCKADE, TRUSTED_SITE } from '../shared/priorities.ts';
+import { defaultMode, PRESETS } from '../shared/modes.ts';
 import type { Settings, Sites } from '../shared/storage.ts';
 
 type Rule = chrome.declarativeNetRequest.Rule;
@@ -188,6 +189,37 @@ export function trustedSiteExcludes(sites: Sites): string[] {
 type ContentScript = chrome.scripting.RegisteredContentScript;
 
 /**
+ * Where one list layer runs (section 8). With the layer on in the default
+ * mode: everywhere except trusted sites and sites with the layer off. With it
+ * off by default: only on sites that switched it on (`matches`).
+ */
+export interface LayerScope {
+  matches?: string[];
+  exclude: string[];
+}
+
+const patternsFor = (hosts: string[]) => hosts.filter((h) => IPV4.test(h) || HOST.test(h)).map((h) => (IPV4.test(h) ? `*://${h}/*` : `*://*.${h}/*`));
+
+export function layerScope(sites: Sites, settings: Settings, layer: 'cosmetic' | 'generic' | 'scriptlets'): LayerScope {
+  const trusted = trustedSiteExcludes(sites);
+  const live = Object.keys(sites).filter((k) => sites[k]?.network !== false);
+  if (PRESETS[defaultMode(settings)][layer]) {
+    const off = live.filter((k) => sites[k]?.[layer] === false);
+    return { exclude: [...new Set([...trusted, ...patternsFor(off)])].sort() };
+  }
+  const on = live.filter((k) => sites[k]?.[layer] === true);
+  return { matches: patternsFor(on).sort(), exclude: trusted };
+}
+
+/** A registration limited to a layer's scope; undefined if the layer runs nowhere. */
+function scoped<T extends { matches?: string[]; excludeMatches?: string[] }>(script: T, scope: LayerScope): T | undefined {
+  const matches = scope.matches ?? script.matches ?? [];
+  if (!matches.length) return undefined;
+  const { excludeMatches: _e, ...rest } = script;
+  return { ...rest, matches, ...(scope.exclude.length ? { excludeMatches: scope.exclude } : {}) } as T;
+}
+
+/**
  * The content scripts that should be registered (DESIGN.md section 8):
  * - hz-scriptlets-main / hz-scriptlets-isolated: [begin, enabled rulesets…, end]
  *   on the hostnames those rulesets have scriptlets for;
@@ -199,7 +231,7 @@ type ContentScript = chrome.scripting.RegisteredContentScript;
  * `omitScriptlets`: rulesets whose packaged scriptlet files are left out,
  * because an updated set runs as user scripts instead (section 21.4).
  */
-export function desiredContentScripts(index: ContentIndex, enabled: string[], sites: Sites, omitScriptlets: ReadonlySet<string> = new Set()): ContentScript[] {
+export function desiredContentScripts(index: ContentIndex, enabled: string[], sites: Sites, omitScriptlets: ReadonlySet<string> = new Set(), settings: Settings = { schemaVersion: 1 }): ContentScript[] {
   const exclude = trustedSiteExcludes(sites);
   const common = {
     runAt: 'document_start' as chrome.extensionTypes.RunAt,
@@ -207,6 +239,8 @@ export function desiredContentScripts(index: ContentIndex, enabled: string[], si
     matchOriginAsFallback: true,
     ...(exclude.length ? { excludeMatches: exclude } : {}),
   };
+  const scope = { cosmetic: layerScope(sites, settings, 'cosmetic'), generic: layerScope(sites, settings, 'generic'), scriptlets: layerScope(sites, settings, 'scriptlets') };
+  const push = (s: ContentScript | undefined) => s && out.push(s);
   const out: ContentScript[] = [];
   for (const world of ['MAIN', 'ISOLATED'] as World[]) {
     const frame = index.scriptlets.worlds[world];
@@ -214,13 +248,18 @@ export function desiredContentScripts(index: ContentIndex, enabled: string[], si
     const files = enabled.filter((id) => !omitScriptlets.has(id)).map((id) => index.scriptlets.rulesets[id]?.[world]).filter((f): f is NonNullable<typeof f> => !!f);
     if (files.length === 0) continue;
     const matches = files.some((f) => f.all) ? ['<all_urls>'] : hostsToMatches(files.flatMap((f) => f.hosts));
-    out.push({
-      id: `hz-scriptlets-${world.toLowerCase()}`,
-      js: [frame.begin, ...files.map((f) => f.file), frame.end],
-      matches,
-      world: world as chrome.scripting.ExecutionWorld,
-      ...common,
-    });
+    push(
+      scoped(
+        {
+          id: `hz-scriptlets-${world.toLowerCase()}`,
+          js: [frame.begin, ...files.map((f) => f.file), frame.end],
+          matches,
+          world: world as chrome.scripting.ExecutionWorld,
+          ...common,
+        },
+        scope.scriptlets,
+      ),
+    );
   }
   const buckets = enabled.flatMap((id) => (index.cosmetic.rulesets[id]?.buckets ?? []).map((b, i) => ({ id, i, b })));
   // The runtime runs on every page: it also applies the user's filters from
@@ -228,13 +267,23 @@ export function desiredContentScripts(index: ContentIndex, enabled: string[], si
   if (index.cosmetic.runtime) {
     out.push({ id: 'hz-cosmetic', js: [index.cosmetic.runtime], matches: ['<all_urls>'], world: 'ISOLATED' as chrome.scripting.ExecutionWorld, ...common });
     for (const { id, i, b } of buckets) {
-      out.push({
-        id: `hz-cosmetic-${id}-${i}`,
-        js: [b.file],
-        matches: b.all ? ['<all_urls>'] : hostsToMatches(b.hosts),
-        world: 'ISOLATED' as chrome.scripting.ExecutionWorld,
-        ...common,
-      });
+      push(
+        scoped(
+          {
+            id: `hz-cosmetic-${id}-${i}`,
+            js: [b.file],
+            matches: b.all ? ['<all_urls>'] : hostsToMatches(b.hosts),
+            world: 'ISOLATED' as chrome.scripting.ExecutionWorld,
+            ...common,
+          },
+          scope.cosmetic,
+        ),
+      );
+    }
+    for (const id of enabled) {
+      const file = index.cosmetic.rulesets[id]?.genericFile;
+      if (!file) continue;
+      push(scoped({ id: `hz-generic-${id}`, js: [file], matches: ['<all_urls>'], world: 'ISOLATED' as chrome.scripting.ExecutionWorld, ...common }, scope.generic));
     }
   }
   return out;

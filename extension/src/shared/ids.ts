@@ -20,12 +20,16 @@ export const SYSTEM_RULES = {
   BLOCKADE: { min: 1, max: 9 },
   /** The extension's own list downloads (section 21.2). */
   LIST_FETCH: { min: 10, max: 19 },
-  PRIVACY: { min: 20, max: 999 },
+  /** Strict blocking: one rule per enabled ruleset, one for the user's filters (section 8). */
+  STRICT: { min: 20, max: 39 },
+  PRIVACY: { min: 40, max: 999 },
 } as const satisfies Record<string, Range>;
 
 export const SESSION = {
   TAB_OVERRIDES: { min: 1, max: 4_999 },
   DOCTOR: { min: 5_000, max: 9_999 },
+  /** "Proceed" on the strict-blocking page, per tab and host. */
+  STRICT_PROCEED: { min: 10_000, max: 10_999 },
 } as const satisfies Record<string, Range>;
 
 /** Id range of subscribed list slot k (0–15). */

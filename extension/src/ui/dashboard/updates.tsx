@@ -98,7 +98,11 @@ export function ListUpdates({ index, version }: { index: RulesetIndex; version: 
       <h2>{t('updatesTitle')}</h2>
       <div class="row">
         <label class="setting">
-          <input type="checkbox" data-testid="updates-auto" checked={auto} onChange={(e) => void updateSettings({ listUpdates: (e.target as HTMLInputElement).checked ? 'auto' : 'manual' })} />
+          <input type="checkbox" data-testid="updates-auto" checked={auto} onChange={(e) => {
+              const v = (e.target as HTMLInputElement).checked;
+              setAuto(v);
+              void updateSettings({ listUpdates: v ? 'auto' : 'manual' });
+            }} />
           <span>{t('updatesAuto')}</span>
         </label>
         <button type="button" class="primary" data-testid="updates-now" disabled={busy} onClick={() => void updateNow()}>

@@ -113,3 +113,22 @@ export function runtimeFrom(records: Record<string, unknown>, keys: string[]): R
   rt.generic = rt.generic.filter((e) => !notHere.has(JSON.stringify(e)));
   return rt;
 }
+
+/**
+ * The list layers for a page from the `cs:switches` record (section 8):
+ * `{ d: defaults, s: { site: switches } }`; the nearest site entry wins.
+ */
+export function switchesFrom(v: unknown, hosts: string[]): { cosmetic?: boolean; generic?: boolean } {
+  if (!v || typeof v !== 'object') return {};
+  const o = v as { d?: Record<string, unknown>; s?: Record<string, Record<string, unknown>> };
+  const pick = (x: Record<string, unknown> | undefined) => ({
+    ...(typeof x?.['cosmetic'] === 'boolean' ? { cosmetic: x['cosmetic'] as boolean } : {}),
+    ...(typeof x?.['generic'] === 'boolean' ? { generic: x['generic'] as boolean } : {}),
+  });
+  const base = pick(o.d);
+  for (const h of hosts) {
+    const e = o.s?.[h];
+    if (e && typeof e === 'object') return { ...base, ...pick(e) };
+  }
+  return base;
+}

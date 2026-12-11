@@ -364,5 +364,80 @@
   },
   "updatesStale": {
     "message": "Not updated for more than 14 days."
+  },
+  "strictTitle": {
+    "message": "Page blocked"
+  },
+  "strictReason": {
+    "message": "HormuzBlocker stopped this page from loading: $1 is on the list \"$2\"."
+  },
+  "strictSourceUser": {
+    "message": "My filters"
+  },
+  "strictExplain": {
+    "message": "Lists name whole sites that serve ads, tracking or malware. You can still open the page; the list's other rules keep applying to what it loads."
+  },
+  "strictBack": {
+    "message": "Go back"
+  },
+  "strictProceed": {
+    "message": "Open it this time"
+  },
+  "strictExempt": {
+    "message": "Don't warn me again about this site"
+  },
+  "strictFailed": {
+    "message": "That did not work: $1"
+  },
+  "popupMode": {
+    "message": "Filtering on this site: $1"
+  },
+  "mode_off": {
+    "message": "Off"
+  },
+  "mode_basic": {
+    "message": "Basic"
+  },
+  "mode_standard": {
+    "message": "Standard"
+  },
+  "mode_complete": {
+    "message": "Complete"
+  },
+  "modeCustom": {
+    "message": "Custom"
+  },
+  "modeHelp_off": {
+    "message": "Nothing is blocked or hidden on this site."
+  },
+  "modeHelp_basic": {
+    "message": "Ads and trackers are blocked; nothing on the page is hidden and no fixes run."
+  },
+  "modeHelp_standard": {
+    "message": "Ads and trackers are blocked, leftover ad boxes are hidden with the site's own rules, and site fixes (scriptlets) run."
+  },
+  "modeHelp_complete": {
+    "message": "Like Standard, plus generic hiding rules that apply to every site. Catches more, costs a little speed."
+  },
+  "modeHelpCustom": {
+    "message": "A mix of switches set in the dashboard."
+  },
+  "sitesReset": {
+    "message": "Reset"
+  },
+  "settingsTitle": {
+    "message": "Filtering"
+  },
+  "settingsDefaultMode": {
+    "message": "Default mode for all sites:"
+  },
+  "settingsStrict": {
+    "message": "Warn before opening a site that a list blocks as a whole (strict blocking)"
+  },
+  "settingsExempt": {
+    "message": "No warning for these sites:"
+  },
+  "settingsExemptRemove": {
+    "message": "Remove"
   }
 }

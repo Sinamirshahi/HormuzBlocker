@@ -125,9 +125,9 @@ Acceptance:
 
 ## M3. Cosmetic filtering and scriptlets from bundled lists
 
-**Status: part 1 done, 2026-12-10.**
+**Status: done, 2026-12-11** (part 1 on 2026-12-10). The rest, built 2026-12-11 and covered by `extension/test/e2e/m3/modes.spec.ts` and `extension/test/unit/modes.test.ts`: generic cosmetic filtering in the Complete mode (keyed by class and id tokens, also for elements added later; a site exception honoured), the four per-site switches each turning off exactly its layer, the popup's mode slider and the default mode in the Sites tab, and strict blocking of documents (warning page, "Open it this time" per tab, "Don't warn me again", `$document` exceptions, the switch, the user's own hosts). Found on the way: the lists' `$specifichide` had also turned off their generic filters (fixed), and reading all dynamic rules per owner made each reconciler run 420 ms (now about 115 ms). Decision recorded in DESIGN.md section 8: the user's own filters follow every mode except Off.
 
-Done, covered by `extension/test/e2e/m3/`:
+Done in part 1, covered by `extension/test/e2e/m3/`:
 - cosmetic and scriptlet compilation (`cosmetic.rs`);
 - uBO's scriptlet library vendored, packaged by `extension/scriptlets.mjs`;
 - specific cosmetic filters in hostname buckets (`extension/content.mjs`);
@@ -145,10 +145,6 @@ Acceptance criteria met:
 
 Checked against live YouTube (`scripts/m3/check-youtube.mjs`): video ad placements in the player data go from 1 to 0, and home-feed ad cards from 8 visible to 0 (docs/VERIFIED.md).
 
-Still to do:
-- generic cosmetic filtering ("Complete" mode, `generic.ts`);
-- the separate `cosmetic`, `generic` and `scriptlets` per-site switches and the mode slider ("each per-site switch turns off exactly its layer" is open);
-- uBO-style strict blocking of documents (found by the differential test).
 
 Scope: cosmetic, procedural and scriptlet compilation in `hormuz-filters`; `scripts/vendor-ubo.mjs`; generation of content data files and scriptlet files in `build.mjs`; `cosmetic.ts`, `generic.ts`, `procedural.ts`; redirect resources; the four per-site switches and the mode slider. Section 8.
 

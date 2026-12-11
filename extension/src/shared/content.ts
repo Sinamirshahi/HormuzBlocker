@@ -18,7 +18,8 @@ export interface ContentIndex {
   };
   cosmetic: {
     runtime: string;
-    rulesets: Record<string, { buckets: ScriptFile[]; generic: number; specific: number }>;
+    /** genericFile: the ruleset's generic filters, registered where the generic layer is on. */
+    rulesets: Record<string, { buckets: ScriptFile[]; generic: number; specific: number; genericFile?: string }>;
   };
 }
 

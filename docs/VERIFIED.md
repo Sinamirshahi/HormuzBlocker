@@ -441,7 +441,7 @@ Tests: `extension/test/e2e/m4b/tools.spec.ts`, Playwright's Chromium 159, Fedora
 
 - **Right-click.** Playwright's right-click is a real `contextmenu` event: the recorder in `cosmetic.js` gets the element although the page stops the event in its own capturing listener, and the picker opens with that element selected.
 - **Overlay.** A real click on the panel lands above a page element at `z-index: 2147483647`, and, with the page's modal `<dialog>` open, on the overlay mounted inside the dialog. With `html > * { display: none !important }` in the page, the host computes to `display: block` and spans the window. `html { display: none }` hides it, with the rest of the page.
-- **Hide.** The element disappears at once (through the cosmetic runtime's `add`), the line lands under `! <date> <origin>`, and after a reload the element is hidden in the first animation frame.
+- **Hide.** The element disappears at once (through the cosmetic runtime's `add`), the line lands under `! <date> <origin>`, and after a reload the element is hidden as the page loads. In the first animation frame it was hidden in 5 of 6 runs on its own and 4 of 6 with a second test running: the user's rules come from `storage.session`, an asynchronous read of 1 to 5 ms, which now and then loses the race with the first frame. Rules from the bundled lists do not have this race (they are packaged with the content scripts).
 - **Stop it from loading.** With a port in the image's address, the narrow candidate `||cdn.test:PORT/hzt/hzasset.gif$image,domain=site-a.test` blocks the image after a reload.
 - **Refusals.** `hz:tool.save` from a page with a wrong nonce, without a session, or with a line for another site, a `:style()`, an exception, a scriptlet, an `@@` rule or a network rule without `domain=`, is refused; clicks the page synthesises on the overlay host reach nothing.
 - **Harness.** `chrome.commands.getAll()` also lists Chrome's own `_execute_action`. `chrome.tabs.query` does not report the address of an `about:blank` tab (no host access), so a test creates such a tab itself to know its id.
@@ -456,6 +456,13 @@ Tests: `extension/test/e2e/m4b/tools.spec.ts`, Playwright's Chromium 159, Fedora
 - **Refusals.** An HTML page, an empty file and a file under half its bundled size were refused at download; a version with under 80 % of the build's network filters was refused at compile (`looks-truncated`); 4,001 added rules exceeded the update budget (`over-budget`). Each time the previous update stayed in force.
 - **Scriptlets.** With "Allow User Scripts" off, the packaged scriptlets kept running and the Lists tab said why; after switching it on, the reconciler registered the updated set as user scripts, the packaged file was left out, and on reload the added scriptlet ran and the removed one did not.
 - **Live** (`node scripts/m4/check-list-update.mjs dist`, production build, real list servers, Austria): "Update now" took 5.4 s for 19 files (7.1 MB) including compile and apply. Core had changed since the morning's build (one rule replaced); Peter Lowe's list was the bundled version; the next check was scheduled 8 hours ahead.
+
+## M3 findings, the rest (2026-12-11)
+
+Tests: `extension/test/e2e/m3/modes.spec.ts`, Playwright's Chromium 159.
+- **Strict blocking.** A dynamic `redirect` rule with `regexSubstitution` to a web-accessible extension page (`…/ui/strict/index.html?r=core#\\0`), `regexFilter: "^https?://.*$"`, `resourceTypes: ["main_frame"]` and 92,959 `requestDomains` is accepted, and a navigation to one of those hosts lands on the page with the full URL in the fragment; the server is not reached. A list exception `@@||host^$document` (allowAllRequests at 20) wins over the redirect at 15. A session `allow` for the host's `main_frame` with `tabIds` lets that tab through and no other.
+- **Generic hiding.** With the Complete mode, an element whose class appears only after a 200 ms timeout is hidden too (MutationObserver). Core's generic file is 590 KB.
+- **Reconciler speed.** `getDynamicRules()` with the strict rules returns about 2.1 MB in 60 to 85 ms; one read per run brought a run with nothing to change from about 420 ms to about 115 ms.
 
 ## Testing notes for later milestones
 

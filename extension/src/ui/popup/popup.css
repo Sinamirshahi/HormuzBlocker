@@ -132,3 +132,17 @@ button.reload {
 .tools button {
   flex: 1;
 }
+
+/* Mode slider (DESIGN.md section 8) */
+.mode {
+  margin-top: 12px;
+}
+
+.mode input[type='range'] {
+  width: 100%;
+}
+
+.mode .ticks {
+  display: flex;
+  justify-content: space-between;
+}
