@@ -529,5 +529,89 @@
   },
   "revealDeleted": {
     "message": "Rule deleted."
+  },
+  "strictSourceSubscriptions": {
+    "message": "one of your subscribed lists"
+  },
+  "subTitle": {
+    "message": "Subscribed lists"
+  },
+  "subIntro": {
+    "message": "Add a filter list by its address. It is downloaded and updated like the bundled lists. Lists higher up get the rule budget first."
+  },
+  "subAdd": {
+    "message": "Subscribe"
+  },
+  "subInvalid": {
+    "message": "That is not an https address."
+  },
+  "subDuplicate": {
+    "message": "That list is already subscribed."
+  },
+  "subFull": {
+    "message": "At most $1 lists can be subscribed."
+  },
+  "subAdded": {
+    "message": "Subscribed; downloading it now."
+  },
+  "subUp": {
+    "message": "Up"
+  },
+  "subDown": {
+    "message": "Down"
+  },
+  "subRemove": {
+    "message": "Remove"
+  },
+  "subWaiting": {
+    "message": "Not downloaded yet."
+  },
+  "subCounts": {
+    "message": "$1 rules from $2 network filters ($3 merged); $4 hiding and $5 scriptlet filters."
+  },
+  "subOverBudget": {
+    "message": "$1 filters did not fit the rule budget. Move the list up, or remove another."
+  },
+  "subCosmeticOverBudget": {
+    "message": "Its hiding rules did not fit the space for hiding data and are not applied."
+  },
+  "subDropped": {
+    "message": "$1 filters are not used (why)"
+  },
+  "subTrusted": {
+    "message": "Trust this list: allow redirects, CSP and style rules and trusted scriptlets. Only for lists whose authors you trust."
+  },
+  "planTitle": {
+    "message": "Rule budget"
+  },
+  "planIntro": {
+    "message": "The browser gives this extension 30,000 rules it can change while running. Your filters get up to $1, list updates $2, and subscribed lists share $3, in their order."
+  },
+  "planRules": {
+    "message": "Rules: $1 of $2"
+  },
+  "planRegex": {
+    "message": "Regular-expression rules: $1 of $2"
+  },
+  "planUnsafe": {
+    "message": "Redirect and header rules: $1 of $2"
+  },
+  "planSystem": {
+    "message": "Switches and system"
+  },
+  "planSites": {
+    "message": "Sites"
+  },
+  "planFirewall": {
+    "message": "Firewall"
+  },
+  "planUser": {
+    "message": "My filters"
+  },
+  "planSubscriptions": {
+    "message": "Subscribed lists"
+  },
+  "planUpdates": {
+    "message": "List updates"
   }
 }

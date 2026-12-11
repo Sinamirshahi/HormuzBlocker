@@ -192,3 +192,32 @@ form.add {
 .updates .update-lines p {
   margin: 2px 0;
 }
+
+/* Subscribed lists and the planner (DESIGN.md sections 6, 12) */
+.subscriptions ol.subs {
+  padding-left: 18px;
+}
+
+.subscriptions li {
+  margin: 10px 0;
+}
+
+.subscriptions .row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.subscriptions form.add {
+  display: flex;
+  gap: 8px;
+}
+
+.subscriptions form.add input {
+  flex: 1;
+}
+
+.planner ul.owners {
+  columns: 2;
+  margin: 4px 0 10px;
+}

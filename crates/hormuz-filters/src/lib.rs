@@ -272,6 +272,14 @@ pub fn compile(lists: &[ListSource], opts: &CompileOptions) -> CompileUnit {
                     }
                     let srcref = format!("{}:{}", src.list, src.line);
                     match cosmetic::parse(line) {
+                        // Untrusted sources may not restyle or remove elements, nor use
+                        // trusted-* scriptlets (DESIGN.md section 16).
+                        Ok(cosmetic::Cosmetic::Hide(filter)) if !opts.trusted && filter.action.is_some() => {
+                            push_drop(&mut dropped, &src, "untrusted:action".into(), filter.exception);
+                        }
+                        Ok(cosmetic::Cosmetic::Scriptlet(filter)) if !opts.trusted && !filter.exception && filter.args.first().is_some_and(|n| n.starts_with("trusted-")) => {
+                            push_drop(&mut dropped, &src, "untrusted:scriptlet".into(), false);
+                        }
                         Ok(cosmetic::Cosmetic::Hide(filter)) => {
                             let key = format!("{:?}|{}|{}|{:?}", filter.hosts, filter.exception, filter.selector, filter.action);
                             if seen_hide.insert(key) {

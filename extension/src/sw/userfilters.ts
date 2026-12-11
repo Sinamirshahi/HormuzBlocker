@@ -4,6 +4,7 @@
 // loads no WASM; a job cut short is simply repeated by the next run.
 
 import { USER_FILTER_LIMITS } from '../shared/budgets.ts';
+import { registryFromData, type RegistryData } from '../shared/scriptletGen.ts';
 import { compileLists, compilerVersion, loadResources, type CompileOptions, type CompileResult, type Resource, type ScriptletFilter } from '../shared/compiler.ts';
 import { idbGet, idbPut } from '../shared/idb.ts';
 import { DYNAMIC } from '../shared/ids.ts';
@@ -91,7 +92,8 @@ export async function refusedRegexes(rules: Rule[]): Promise<Record<string, stri
 export async function ensureUserUnit(): Promise<UserUnit> {
   const { text } = await getUserFilters();
   const textHash = await sha256Hex(text);
-  const hash = await sha256Hex(JSON.stringify({ FORMAT, textHash, compiler: await compilerVersion(), limits: USER_FILTER_LIMITS }));
+  const userScripts = !!chrome.userScripts;
+  const hash = await sha256Hex(JSON.stringify({ FORMAT, textHash, compiler: await compilerVersion(), limits: USER_FILTER_LIMITS, userScripts }));
   const stored = await idbGet<UserUnit>('listUnits', UNIT_KEY).catch(() => undefined);
   if (stored?.hash === hash) {
     if ((await getUserFiltersStatus())?.hash !== hash) await chrome.storage.local.set({ [KEYS.userFiltersStatus]: stored.status });
@@ -105,6 +107,24 @@ export async function ensureUserUnit(): Promise<UserUnit> {
     let result = await compileLists([{ id: 'user', text }], userCompileOptions(resources, {}));
     const refused = await refusedRegexes(result.dnr);
     if (Object.keys(refused).length) result = await compileLists([{ id: 'user', text }], userCompileOptions(resources, refused));
+    // With "Allow User Scripts" on, scriptlet lines run (D8): in use, unless the scriptlet is unknown.
+    if (userScripts && result.lines) {
+      const reg = await loadRegistry();
+      const unknown = new Map<number, string>();
+      for (const f of result.content.scriptlets) {
+        if (f.exception || !f.args.length) continue;
+        if (!reg.resolve(f.args[0]!)) unknown.set(Number(f.src.split(':').pop()), `scriptlet-unknown:${f.args[0]}`);
+      }
+      for (const l of result.lines) {
+        if (l.state !== 'pending' || l.reason !== 'needs-user-scripts') continue;
+        const why = unknown.get(l.n);
+        if (why) Object.assign(l, { state: 'dropped', reason: why });
+        else {
+          l.state = 'ok';
+          delete l.reason;
+        }
+      }
+    }
     unit = {
       hash,
       dnr: result.dnr,
@@ -117,6 +137,16 @@ export async function ensureUserUnit(): Promise<UserUnit> {
   await idbPut('listUnits', UNIT_KEY, unit);
   await chrome.storage.local.set({ [KEYS.userFiltersStatus]: unit.status });
   return unit;
+}
+
+// Rebuildable cache: the packaged scriptlet registry.
+let registry: Promise<ReturnType<typeof registryFromData>> | undefined;
+function loadRegistry() {
+  registry ??= fetch(chrome.runtime.getURL('scriptlets/registry.json'))
+    .then((r) => r.json() as Promise<RegistryData>)
+    .then(registryFromData);
+  registry.catch(() => (registry = undefined));
+  return registry;
 }
 
 /** Records a failed compile, so the editor and popup can say so. */

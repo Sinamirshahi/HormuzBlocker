@@ -145,6 +145,14 @@ mod tests {
     }
 
     #[test]
+    fn untrusted_sources_lose_actions_and_trusted_scriptlets() {
+        let text = "a.example##.x:style(color: red)\na.example##+js(trusted-set, x, 1)\na.example##+js(set, x, 1)\na.example##.y\n";
+        let got = infos(text, CompileOptions { trusted: false, ..user() });
+        let view: Vec<(&str, Option<&str>)> = got.iter().map(|i| (i.state, i.reason.as_deref())).collect();
+        assert_eq!(view, vec![("dropped", Some("untrusted:action")), ("dropped", Some("untrusted:scriptlet")), ("pending", Some("needs-user-scripts")), ("ok", None)]);
+    }
+
+    #[test]
     fn over_budget_lines_are_marked() {
         let text = "||a.example^\n||b.example^\n||c.example^\n";
         let got = infos(text, CompileOptions { max_rules: Some(2), ..user() });

@@ -11,7 +11,7 @@ import { loadContentIndex } from '../shared/content.ts';
 import { DYNAMIC, inRange, SESSION, SYSTEM_RULES, type Range } from '../shared/ids.ts';
 import { defaultMode, PRESETS } from '../shared/modes.ts';
 import { loadRulesetIndex, manifestRulesets, rulesetCost } from '../shared/rulesets.ts';
-import { applyStorageAccessLevels, getSettings, getSites, setStatus, type ReconcilerStatus, type Settings, type Sites } from '../shared/storage.ts';
+import { applyStorageAccessLevels, getSettings, getSites, getSubscriptions, setStatus, type ReconcilerStatus, type Settings, type Sites } from '../shared/storage.ts';
 import {
   actionPresentation,
   blockadeRules,
@@ -25,7 +25,10 @@ import {
 } from './desired.ts';
 import { READY_KEY } from '../shared/runtimeCosmetic.ts';
 import { refillRuntimeCosmetic } from './runtimeData.ts';
-import { applyBundledRules, applyListAlarm, applyUpdatedScriptlets, listFetchRules } from './lists/apply.ts';
+import { applyBundledRules, applyListAlarm, applyScriptletSets, bundledScriptlets, listFetchRules, type ScriptletSet } from './lists/apply.ts';
+import { ensureSubscriptionUnits, writeSubscriptionStatus, type SubscriptionUnit } from './lists/subscriptions.ts';
+import type { BundledUnit } from './lists/compile.ts';
+import type { ContentIndex } from '../shared/content.ts';
 import { loadCatalog } from './lists/catalog.ts';
 import { ensureBundledUnits } from './lists/compile.ts';
 import { PROCEED_KEY, proceedRules, strictRules, type Proceed } from './strict.ts';
@@ -124,32 +127,41 @@ async function runOnce(reason: string): Promise<ReconcilerStatus> {
     const enabledNow = await dnr().getEnabledRulesets();
     const catalog = await loadCatalog();
     const bundled = await ensureBundledUnits(catalog, enabledNow, !!chrome.userScripts);
-    bundledHash = hashOf([...bundled].map(([id, u]) => [id, u.hash]));
+    // Subscribed lists (section 12), in the user's order, with what is left of the budget.
+    const { units: subs, status: subStatus } = await ensureSubscriptionUnits(!!chrome.userScripts);
+    bundledHash = hashOf([[...bundled].map(([id, u]) => [id, u.hash]), subs.map((u) => u.hash)]);
 
     // Pages read the runtime cosmetic data at document_start: refresh it
     // before the slower rule steps, so a page loaded now already gets it.
     const refill = await refillRuntimeCosmetic({
       user: userUnit.cs,
-      bundled: Object.fromEntries([...bundled].map(([id, u]) => [id, u.cs])),
+      lists: [...[...bundled].map(([id, u]) => [id, u.cs] as [string, Record<string, unknown>]), ...subs.map((u) => [`sub-${u.slot}`, u.cs] as [string, Record<string, unknown>])],
       switches: switchesRecord(sites, settings),
     });
     if (refill.overBudget) throw new Error('runtime cosmetic data over budget');
+    await writeSubscriptionStatus(subStatus, subs.filter((u) => refill.left.includes(`sub-${u.slot}`)).map((u) => u.url));
 
     await replaceOwner(DYNAMIC.USER_FILTERS, userUnit.dnr);
-    await replaceOwner(SYSTEM_RULES.LIST_FETCH, listFetchRules(catalog, chrome.runtime.id));
+    await replaceOwner(SYSTEM_RULES.LIST_FETCH, listFetchRules(catalog, chrome.runtime.id, (await getSubscriptions()).map((x) => x.url)));
     await applyBundledRules(bundled, replaceOwner);
+    await replaceOwner(
+      DYNAMIC.SUBSCRIPTIONS,
+      subs.flatMap((u) => u.dnr),
+    );
 
     // Strict blocking of documents (section 8).
     await replaceOwner(
       SYSTEM_RULES.STRICT,
-      await strictRules(settings, manifestRulesets().map((r) => r.id), enabledNow, new Map([...bundled].map(([id, u]) => [id, u.strict])), userUnit.dnr),
+      await strictRules(settings, manifestRulesets().map((r) => r.id), enabledNow, new Map([...bundled].map(([id, u]) => [id, u.strict])), userUnit.dnr, subs.flatMap((u) => u.strict)),
     );
     const proceed = ((await chrome.storage.local.get(PROCEED_KEY))[PROCEED_KEY] as Proceed[] | undefined) ?? [];
     await replaceSessionOwner(SESSION.STRICT_PROCEED, proceedRules(proceed));
 
-    // Content scripts (cosmetic filtering, scriptlets), with updated
-    // scriptlet sets as user scripts where "Allow User Scripts" is on.
-    const omit = await applyUpdatedScriptlets(bundled, sites, layerScope(sites, settings, 'scriptlets'));
+    // Content scripts (cosmetic filtering, scriptlets). Scriptlets that are
+    // not packaged (updated lists, the user's own, subscriptions, the user's
+    // exceptions to a bundled list's) run as user scripts where "Allow User
+    // Scripts" is on (D8, sections 19.2 and 21.4).
+    const omit = await applyScriptletSets(await scriptletSets(bundled, userUnit, subs, enabledNow, contentIndex), layerScope(sites, settings, 'scriptlets'));
     const scripts = desiredContentScripts(contentIndex, enabledNow, sites, omit, settings);
     await replaceContentScripts(scripts);
     contentScripts = scripts.length;
@@ -208,6 +220,25 @@ async function applyActionPresentation(settings: Settings): Promise<void> {
   const title = p.blockadeTitle ? chrome.i18n.getMessage('actionTitleBlockade') : (chrome.runtime.getManifest().action?.default_title ?? 'HormuzBlocker');
   await chrome.action.setBadgeBackgroundColor({ color: p.badgeColor });
   await chrome.action.setTitle({ title });
+}
+
+/**
+ * The scriptlet sets that run as user scripts: updated bundled sets, the
+ * user's own, each subscription's, and, when the user wrote scriptlet
+ * exceptions, every enabled bundled ruleset's set with those exceptions added.
+ */
+async function scriptletSets(bundled: Map<string, BundledUnit>, user: UserUnit, subs: SubscriptionUnit[], enabled: string[], contentIndex: ContentIndex): Promise<ScriptletSet[]> {
+  const out: ScriptletSet[] = [];
+  const exceptions = user.scriptlets.filter((x) => x.exception);
+  for (const id of enabled) {
+    const updated = bundled.get(id)?.scriptlets;
+    const packaged = !!contentIndex.scriptlets.rulesets[id];
+    if (updated) out.push({ id, trusted: true, scriptlets: [...updated, ...exceptions], replacesPackaged: true });
+    else if (exceptions.length && packaged) out.push({ id, trusted: true, scriptlets: [...(await bundledScriptlets(id)), ...exceptions], replacesPackaged: true });
+  }
+  if (user.scriptlets.some((x) => !x.exception)) out.push({ id: 'user', trusted: true, scriptlets: user.scriptlets, replacesPackaged: false });
+  for (const u of subs) if (u.scriptlets.some((x) => !x.exception)) out.push({ id: `sub-${u.slot}`, trusted: u.trusted, scriptlets: u.scriptlets, replacesPackaged: false });
+  return out;
 }
 
 /** Replaces one owner's session rules in a single update, if they differ. */

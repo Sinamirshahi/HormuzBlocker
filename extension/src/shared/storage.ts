@@ -115,6 +115,30 @@ export interface ListsStateEntry {
 
 export type UpdateState = 'bundled' | 'updated' | 'refused' | 'over-budget' | 'error' | 'frozen';
 
+/** A list the user subscribed to by URL (DESIGN.md sections 12 and 21). Kept in the user's order. */
+export interface Subscription {
+  url: string;
+  /** Id range slot (0–15), fixed for the life of the subscription. */
+  slot: number;
+  enabled: boolean;
+  /** Trusted lists may use redirect=, csp=, :style() and trusted-* scriptlets (section 16). */
+  trusted: boolean;
+  added: number;
+}
+
+/** What the compile job made of a subscription (derived). */
+export interface SubscriptionStatus {
+  state: 'waiting' | 'ok' | 'error' | 'over-budget';
+  title?: string;
+  error?: string;
+  at: number;
+  fetchedAt?: number;
+  counts?: { lines: number; networkIn: number; rules: number; merged: number; dropped: number; overBudget: number; cosmetic: number; scriptlets: number; cosmeticOverBudget?: boolean };
+  /** Dropped filters by reason. */
+  dropped?: Record<string, number>;
+  scriptlets?: 'none' | 'active' | 'needs-user-scripts';
+}
+
 /** What the compile job made of a ruleset's update (derived; section 21.6). */
 export interface RulesetUpdateStatus {
   state: UpdateState;
@@ -153,10 +177,14 @@ export const KEYS = {
   listsState: 'lists.state',
   listsStatus: 'lists.status',
   listsChecked: 'lists.checked',
+  subscriptions: 'subscriptions',
+  /** URL -> { texts: { <url>: sha256 } }: the downloaded texts to compile (written by the update job). */
+  subscriptionsState: 'subscriptions.state',
+  subscriptionsStatus: 'subscriptions.status',
 } as const;
 
 /** Keys whose change means the browser state must be reconciled. */
-export const RECONCILE_KEYS: readonly string[] = [KEYS.settings, KEYS.sites, KEYS.userFilters, KEYS.listsState];
+export const RECONCILE_KEYS: readonly string[] = [KEYS.settings, KEYS.sites, KEYS.userFilters, KEYS.listsState, KEYS.subscriptions, KEYS.subscriptionsState];
 
 /**
  * State that ends with the browser session lives in storage.local under this
@@ -245,6 +273,27 @@ export function updateListsState(id: string, fn: (cur: ListsStateEntry | undefin
     else all[id] = next;
     await local().set({ [KEYS.listsState]: all });
   });
+}
+
+export async function getSubscriptions(): Promise<Subscription[]> {
+  return ((await local().get(KEYS.subscriptions))[KEYS.subscriptions] as Subscription[] | undefined) ?? [];
+}
+
+/** Changes the subscription list under the configuration lock. */
+export function editSubscriptions(fn: (cur: Subscription[]) => Subscription[]): Promise<void> {
+  return withConfigLock(async () => {
+    const cur = await getSubscriptions();
+    const next = fn(cur.map((s) => ({ ...s })));
+    if (JSON.stringify(next) !== JSON.stringify(cur)) await local().set({ [KEYS.subscriptions]: next });
+  });
+}
+
+export async function getSubscriptionsState(): Promise<Record<string, { texts?: Record<string, string> }>> {
+  return ((await local().get(KEYS.subscriptionsState))[KEYS.subscriptionsState] as Record<string, { texts?: Record<string, string> }> | undefined) ?? {};
+}
+
+export async function getSubscriptionsStatus(): Promise<Record<string, SubscriptionStatus>> {
+  return ((await local().get(KEYS.subscriptionsStatus))[KEYS.subscriptionsStatus] as Record<string, SubscriptionStatus> | undefined) ?? {};
 }
 
 /** Removes every `tmp.` key. Called at browser start and on install or update (section 19.1). */

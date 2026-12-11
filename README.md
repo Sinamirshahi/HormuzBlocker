@@ -13,12 +13,13 @@ A Manifest V3 ad and tracker blocker for Chromium-based browsers (Chrome, Edge, 
 - **Full Blockade:** a text-only mode. Pages load only their text and layout; images, video, scripts, fonts, frames and third-party background requests are blocked on every site except the ones where blocking is off.
 - **Block element:** right-click anything and choose "Block element…", or use the popup's Block element button: the element is selected, you choose how wide the rule should be (with a live count and a preview), and Hide makes it disappear on that site for good. "Just this once" and the popup's Zap button remove elements until the page reloads. Keyboard shortcuts can be assigned at chrome://extensions/shortcuts.
 - **List updates:** the bundled lists update in the browser, on each list's own schedule (every 8 hours for uBlock's quick fixes, every few days for the rest), or at once with "Update now" in the dashboard's Lists tab. An update is applied as changes on top of the lists built into the extension; "Use the bundled version" takes it back. Updated scriptlets (most YouTube fixes) need "Allow User Scripts" switched on for the extension.
+- **Subscribed lists:** add any filter list by its address in the Lists tab. It updates like the bundled lists; the planner shows how the browser's rule budget is shared, and the order of your lists decides which one is cut when it runs out. Lists are untrusted unless you tick "Trust this list".
+- **Scriptlets in your own filters and subscribed lists** (`##+js(…)`, and exceptions to a list's scriptlets) need "Allow User Scripts" switched on for HormuzBlocker on the browser's extensions page.
 - **Show hidden:** the popup's "Show hidden" outlines everything the filters hide on the page and names each filter and its list; "Keep showing on this site" makes an exception, and your own rules can be deleted from there.
 - **Your own filters:** the dashboard's My filters tab takes filters in uBlock Origin's syntax (a uBO "My filters" export imports as it is) and shows for every line whether it is used and why not. The popup lists your rules for the current site, with on/off, delete and undo. Your filters take precedence over every list.
 - **Dashboard:** manages the lists, your filters and the sites.
 
 Not yet included:
-- Scriptlet filters (`##+js(…)`) in your own filters: accepted and shown as waiting; they come with subscribed lists (M4d).
 - The per-site firewall, the request logger and the Breakage Doctor (see [docs/ROADMAP.md](docs/ROADMAP.md)).
 
 ## Install

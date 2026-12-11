@@ -51,15 +51,18 @@ const rule = (id: number, priority: number, hosts: string[], exempt: string[], t
  * when there is one, else from the build), and the user's own host blocks.
  * `rulesets` is the manifest's order, which keeps the ids stable.
  */
-export async function strictRules(settings: Settings, rulesets: string[], enabled: string[], updated: Map<string, string[]>, userRules: Rule[]): Promise<Rule[]> {
+export async function strictRules(settings: Settings, rulesets: string[], enabled: string[], updated: Map<string, string[]>, userRules: Rule[], subscriptionHosts: string[] = []): Promise<Rule[]> {
   if (settings.strictBlocking === false) return [];
   const exempt = [...new Set(settings.strictExempt ?? [])].sort();
   const out: Rule[] = [];
-  // Ids by position among the enabled rulesets, in the manifest's order: at
-  // most 50 are enabled at once, and the range has room for 59.
+  // Subscriptions together: one rule (id 21). Then by position among the
+  // enabled rulesets, in the manifest's order: at most 50 are enabled at once,
+  // and the range has room for 58.
+  const subs = [...new Set(subscriptionHosts)].sort();
+  if (subs.length) out.push(rule(SYSTEM_RULES.STRICT.min + 1, STRICT, subs, exempt, 'subscriptions'));
   const on = rulesets.filter((id) => enabled.includes(id));
   for (const [i, id] of on.entries()) {
-    const ruleId = SYSTEM_RULES.STRICT.min + 1 + i;
+    const ruleId = SYSTEM_RULES.STRICT.min + 2 + i;
     if (ruleId > SYSTEM_RULES.STRICT.max) throw new Error(`strict blocking: more than ${SYSTEM_RULES.STRICT.max - SYSTEM_RULES.STRICT.min} enabled rulesets`);
     const hosts = updated.get(id) ?? (await packagedHosts(id));
     if (hosts.length) out.push(rule(ruleId, STRICT, hosts, exempt, id));

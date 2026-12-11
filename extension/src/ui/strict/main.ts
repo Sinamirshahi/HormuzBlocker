@@ -19,7 +19,8 @@ try {
 
 document.getElementById('url')!.textContent = blocked;
 void (async () => {
-  const title = source === 'user' ? t('strictSourceUser') : ((await loadRulesetIndex()).rulesets.find((r) => r.id === source)?.title ?? source);
+  const title =
+    source === 'user' ? t('strictSourceUser') : source === 'subscriptions' ? t('strictSourceSubscriptions') : ((await loadRulesetIndex()).rulesets.find((r) => r.id === source)?.title ?? source);
   document.getElementById('reason')!.textContent = t('strictReason', host || blocked, title);
 })();
 

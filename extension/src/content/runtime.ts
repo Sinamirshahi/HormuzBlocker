@@ -97,7 +97,7 @@ export function runtimeFrom(records: Record<string, unknown>, keys: string[]): R
     if (key !== '*') for (const e of entries(r['n'])) notHere.add(JSON.stringify(e));
     if (Array.isArray(r['off'])) for (const k of r['off']) if (k === 'all' || k === 'specific' || k === 'generic') rt.off.add(k);
     const d = r['d'];
-    if (key !== '*' && d && typeof d === 'object') {
+    if (d && typeof d === 'object') {
       for (const [ruleset, v] of Object.entries(d as Record<string, unknown>).slice(0, 100)) {
         if (ruleset.length > 64 || !v || typeof v !== 'object') continue;
         const o = v as Record<string, unknown>;

@@ -278,6 +278,8 @@ Acceptance:
 
 ## M4d. Subscribed lists, budget planner
 
+**Status: done, 2026-12-11.** Tests in `extension/test/e2e/m4d/subscriptions.spec.ts` (5) and the compiler test `untrusted_sources_lose_actions_and_trusted_scriptlets`. Found on the way: checkboxes in the dashboard that read their state inside an asynchronous callback wrote it back unchanged (fixed: read at once, shown at once); the compiler did not drop `:style()` and `trusted-*` scriptlets from untrusted sources (added).
+
 Scope: subscriptions (add by URL, slots, ordering), fetched and scheduled by M4u's fetcher; dynamic-rule budget allocation and the planner view; subscribed lists' cosmetic data in the `cs:` keys; scriptlets from user filters and subscribed lists, and scriptlet exceptions, through M4u's `userScripts` path; trusted/untrusted handling. Sections 5, 6, 8, 12, 16, 19.3, 21.
 
 Acceptance:

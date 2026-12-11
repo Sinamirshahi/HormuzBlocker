@@ -14,26 +14,44 @@ export interface RefillResult {
   overBudget?: boolean;
 }
 
-/** Makes storage.session hold exactly the records for these sources. */
-export async function refillRuntimeCosmetic(sources: { user: Record<string, Part>; bundled?: Record<string, Record<string, unknown>>; switches?: unknown }): Promise<RefillResult> {
-  let records: Record<string, unknown> = sessionRecords(sources.user, sources.bundled);
-  if (sources.switches) records['cs:switches'] = sources.switches;
+/**
+ * Makes storage.session hold exactly the records for these sources. They
+ * share 8 MB (section 6) in this order: the user's filters, then each list
+ * source in the order given (bundled updates, then subscriptions); a list
+ * source that does not fit is left out and named in `left`.
+ */
+export async function refillRuntimeCosmetic(sources: { user: Record<string, Part>; lists?: [string, Record<string, unknown>][]; switches?: unknown }): Promise<RefillResult & { left: string[] }> {
+  const records: Record<string, Record<string, unknown>> = sessionRecords(sources.user) as Record<string, Record<string, unknown>>;
   let bytes = recordsBytes(records);
   let overBudget = false;
+  const left: string[] = [];
   if (bytes > RUNTIME_COSMETIC_BYTES) {
-    records = {};
+    for (const k of Object.keys(records)) delete records[k];
     bytes = 0;
     overBudget = true;
   }
+  for (const [id, perKey] of sources.lists ?? []) {
+    const add = Object.entries(perKey).reduce((n, [k, v]) => n + k.length + id.length + 12 + JSON.stringify(v).length, 0);
+    if (bytes + add > RUNTIME_COSMETIC_BYTES) {
+      left.push(id);
+      continue;
+    }
+    bytes += add;
+    for (const [k, delta] of Object.entries(perKey)) {
+      const rec = (records[`cs:${k}`] ??= {});
+      ((rec['d'] ??= {}) as Record<string, unknown>)[id] = delta;
+    }
+  }
+  if (sources.switches) records['cs:switches'] = sources.switches as Record<string, unknown>;
   const hash = await sha256Hex(stableJson(records));
   const session = chrome.storage.session;
   const ready = (await session.get(READY_KEY))[READY_KEY] as { hash?: string } | undefined;
-  if (ready?.hash === hash) return { changed: false, bytes, ...(overBudget ? { overBudget } : {}) };
+  if (ready?.hash === hash) return { changed: false, bytes, left, ...(overBudget ? { overBudget } : {}) };
   const old = (await session.getKeys()).filter((k) => k.startsWith('cs:'));
   if (old.length) await session.remove(old);
   if (Object.keys(records).length) await session.set(records);
   await session.set({ [READY_KEY]: { hash } });
-  return { changed: true, bytes, ...(overBudget ? { overBudget } : {}) };
+  return { changed: true, bytes, left, ...(overBudget ? { overBudget } : {}) };
 }
 
 /** The records a content script asks for (`hz:cs`), at most 40 `cs:` keys. */

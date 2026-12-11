@@ -50,6 +50,18 @@ export const UPDATE_SCHEDULE = {
   MIN_FILTER_RATIO: 0.8,
 } as const;
 
+/**
+ * What is left of the dynamic rule quotas for subscribed lists (section 6),
+ * shared by them in the order the user arranged them.
+ */
+export const SUBSCRIPTION_LIMITS = {
+  RULES: 30_000 - DYNAMIC_RESERVATIONS.SYSTEM - DYNAMIC_RESERVATIONS.SITE_SWITCHES - DYNAMIC_RESERVATIONS.FIREWALL - DYNAMIC_RESERVATIONS.USER_FILTERS - UPDATE_LIMITS.RULES,
+  REGEX: 1_000 - USER_FILTER_LIMITS.REGEX - UPDATE_LIMITS.REGEX,
+  UNSAFE: 5_000 - USER_FILTER_LIMITS.UNSAFE - UPDATE_LIMITS.UNSAFE,
+  /** Subscription slots (section 6: 16 id ranges of 50,000). */
+  SLOTS: 16,
+} as const;
+
 /** Room for runtime cosmetic data in storage.session (section 19.3). */
 export const RUNTIME_COSMETIC_BYTES = 8 * 1024 * 1024;
 

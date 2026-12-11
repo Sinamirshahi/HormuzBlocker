@@ -106,6 +106,12 @@ if (!state.run) {
       const noSpecific = offHere(list.flatMap((b) => b.off?.specifichide ?? []), 'specific');
       const chosen = new Map<string, Entry>();
       const excepted = new Set<string>();
+      // Generic filters that reached the page at runtime (subscribed lists): the "*" delta, generic layer only.
+      const star = deltas?.get('*');
+      if (star && switches.generic !== false && !list.some((b) => b.g?.off?.some((h) => isSameOrSub(hn, h)))) {
+        for (const e of star.s) chosen.set(JSON.stringify(e), e);
+        for (const e of star.x) excepted.add(JSON.stringify(e));
+      }
       for (const b of list) {
         if (!b.g || b.g.off?.some((h) => isSameOrSub(hn, h)) || switches.generic === false) continue;
         const refs = [...b.g.high];

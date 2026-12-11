@@ -74,6 +74,8 @@ export function onMessage(msg: unknown, sender: chrome.runtime.MessageSender, se
     const force = (msg as { force?: unknown }).force === true;
     void (async () => {
       try {
+        // First bring the rules up to date, so the list-download rule covers a list just subscribed.
+        await reconcile('lists-prepare');
         const summary = await runUpdate({ force });
         const status = await reconcile('lists');
         sendResponse({ ok: true, summary, status });

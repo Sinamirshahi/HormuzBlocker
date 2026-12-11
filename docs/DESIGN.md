@@ -618,6 +618,14 @@ diff → updateDynamicRules / updateSessionRules / updateEnabledRulesets / updat
 
 ### Subscribed lists
 
+As built (M4d):
+- `subscriptions` in `storage.local`: the user's ordered list of `{ url, slot, enabled, trusted, added }`; the slot (0–15) is fixed when the list is added and chooses the id range. `subscriptions.state` holds the downloaded texts to compile (written by the update job), `subscriptions.status` what the compile job made of them. All three are in `RECONCILE_KEYS` except the status.
+- The update job fetches them with the same fetcher and checks as the bundled lists (21.2); "Subscribe" and "Update now" first run the reconciler, so the list-download rule (`LIST_FETCH`) covers a host just added.
+- The compile job (`sw/lists/subscriptions.ts`) compiles each enabled list, in the user's order, with merging on and what is left of the subscriptions' share of the budget (17,900 rules, 500 regex, 3,500 unsafe): the compiler cuts a list at the boundary and reports the cut filters as `over-budget`. The unit's hash includes the budget it was given, so reordering recompiles. Its cosmetic data goes into the runtime records as a delta from nothing (`d["sub-<slot>"]`; its generic filters under `*`, which apply in the Complete mode), after the user's filters and the bundled updates in the 8 MB budget; a list whose data does not fit is left out and marked. Its whole-host blocks join one strict-blocking rule for all subscriptions.
+- Untrusted lists: the compiler drops `redirect=`, `csp=`, `permissions=`, `:style()` and other action operators, and `trusted-*` scriptlets, and reports them (`untrusted:*`). Ticking "Trust this list" recompiles it with them.
+- Scriptlets: every set that is not packaged runs as user scripts `hz-us-<id>-<world>` where "Allow User Scripts" is on (`applyScriptletSets` in `sw/lists/apply.ts`): an updated bundled set, the user's own, each subscription's, and, when the user wrote scriptlet exceptions (`#@#+js(…)`), every enabled bundled ruleset's set with the exceptions added, which then replaces its packaged file. Without the permission the lines stay pending and the UI says so.
+- The Lists tab lists the subscriptions with their counts, dropped filters by reason, over-budget lines, order buttons and the trust switch, and shows the planner (F4): the dynamic rules by owner against 30,000, regex against 1,000, redirect and header rules against 5,000.
+
 Fetched and scheduled like the bundled lists (section 21.2). An update stores the text in IndexedDB, compiles it with `hormuz-wasm`, stores the compile unit in IndexedDB (DNR rules, map, cosmetic data, scriptlet data for the user-script path), and lets the reconciler apply it: dynamic rules, and the `cs:` keys in `storage.session` (19.3). A failed fetch keeps the previous version. Update requests go only to the URLs the user subscribed to.
 
 ## 13. Storage

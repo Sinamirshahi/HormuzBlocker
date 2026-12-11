@@ -10,6 +10,7 @@ import { num, t } from '../i18n.ts';
 import { MyFilters } from './filters.tsx';
 import { Welcome } from './welcome.tsx';
 import { ListUpdates, needsAttention } from './updates.tsx';
+import { Subscriptions } from './subscriptions.tsx';
 
 type Tab = 'welcome' | 'lists' | 'filters' | 'sites' | 'about';
 
@@ -121,11 +122,13 @@ function Lists({ index, status, version }: { index: RulesetIndex; status: Reconc
           </div>
         );
       })}
+      <Subscriptions version={version} />
     </section>
   );
 }
 
 const GROUPS = ['default', 'privacy', 'annoyances', 'regions'] as const;
+// Subscribed lists and the planner follow the bundled groups in the Lists tab.
 
 function SitesTab({ version }: { version: number }) {
   const [sites, setSites] = useState<Sites>({});

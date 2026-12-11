@@ -8,7 +8,7 @@ import { DYNAMIC, SYSTEM_RULES } from '../../shared/ids.ts';
 import { dueAt } from '../../shared/listSchedule.ts';
 import { LIST_FETCH } from '../../shared/priorities.ts';
 import { manifestRulesets } from '../../shared/rulesets.ts';
-import { registryFromData, userScriptCode, type RegistryData } from '../../shared/scriptletGen.ts';
+import { registryFromData, userScriptCode, type RegistryData, type ScriptletFilterData } from '../../shared/scriptletGen.ts';
 import { getFetchMeta, getListsState, type Settings, type Sites } from '../../shared/storage.ts';
 import { hostsToMatches, stableJson, type LayerScope } from '../desired.ts';
 import { listHosts, type Catalog } from './catalog.ts';
@@ -20,8 +20,14 @@ const dnr = () => chrome.declarativeNetRequest;
 export const ALARM = 'hz-lists';
 
 /** The extension's own list downloads get through whatever the filters say (section 21.2). */
-export function listFetchRules(catalog: Catalog, extensionId: string): Rule[] {
-  const hosts = listHosts(catalog);
+export function listFetchRules(catalog: Catalog, extensionId: string, subscriptionUrls: string[] = []): Rule[] {
+  const hosts = [...new Set([...listHosts(catalog), ...subscriptionUrls.flatMap((u) => {
+    try {
+      return [new URL(u).hostname];
+    } catch {
+      return [];
+    }
+  })])].sort();
   if (!hosts.length) return [];
   return [
     {
@@ -57,40 +63,63 @@ export async function applyBundledRules(units: Map<string, BundledUnit>, replace
   }
 }
 
-// Rebuildable cache: the packaged scriptlet registry.
+// Rebuildable caches: the packaged scriptlet registry, and bundled rulesets' scriptlet filters.
 let registry: Promise<ReturnType<typeof registryFromData>> | undefined;
+const sourceScriptlets = new Map<string, Promise<ScriptletFilterData[]>>();
+
+/** A bundled ruleset's scriptlet filters as built (content/source/<id>.json.gz). */
+export function bundledScriptlets(id: string): Promise<ScriptletFilterData[]> {
+  let p = sourceScriptlets.get(id);
+  if (!p) {
+    p = fetch(chrome.runtime.getURL(`content/source/${encodeURIComponent(id)}.json.gz`))
+      .then((r) => (r.ok ? new Response(r.body!.pipeThrough(new DecompressionStream('gzip'))).json() : { scriptlets: [] }))
+      .then((c: { scriptlets?: ScriptletFilterData[] }) => c.scriptlets ?? [])
+      .catch(() => []);
+    sourceScriptlets.set(id, p);
+  }
+  return p;
+}
+
+/** One set of scriptlet filters to run as user scripts (sections 8, 19.2, 21.4). */
+export interface ScriptletSet {
+  /** A bundled ruleset id, "user", or "sub-<slot>". */
+  id: string;
+  trusted: boolean;
+  scriptlets: ScriptletFilterData[];
+  /** Replaces the ruleset's packaged scriptlet files (an update, or the user's exceptions to it). */
+  replacesPackaged: boolean;
+}
 
 /**
- * Updated scriptlet sets as user scripts (section 21.4). Returns the rulesets
- * whose packaged scriptlet files must then be left out of the content scripts.
- * Without "Allow User Scripts" nothing changes and the packaged ones stay.
+ * Registers the scriptlet sets as user scripts (`hz-us-<id>-<world>`) where
+ * "Allow User Scripts" is on, and returns the bundled rulesets whose packaged
+ * scriptlet files must then be left out of the content scripts. Without it,
+ * nothing changes and the packaged ones stay.
  */
-export async function applyUpdatedScriptlets(units: Map<string, BundledUnit>, sites: Sites, scope: LayerScope): Promise<Set<string>> {
+export async function applyScriptletSets(sets: ScriptletSet[], scope: LayerScope): Promise<Set<string>> {
   const api = chrome.userScripts;
   const omit = new Set<string>();
   if (!api) return omit;
   const wanted: chrome.userScripts.RegisteredUserScript[] = [];
-  const withScriptlets = [...units].filter(([, u]) => u.scriptlets);
-  if (withScriptlets.length) {
+  const live = sets.filter((x) => x.scriptlets.length);
+  if (live.length) {
     registry ??= fetch(chrome.runtime.getURL('scriptlets/registry.json'))
       .then((r) => r.json() as Promise<RegistryData>)
       .then(registryFromData);
     registry.catch(() => (registry = undefined));
     const reg = await registry;
-    void sites;
-    const exclude = scope.exclude;
-    for (const [id, u] of withScriptlets) {
-      omit.add(id);
-      const code = userScriptCode(reg, id, { trusted: true, scriptlets: u.scriptlets! });
+    for (const set of live) {
+      if (set.replacesPackaged) omit.add(set.id);
+      const code = userScriptCode(reg, set.id, { trusted: set.trusted, scriptlets: set.scriptlets });
       for (const [world, c] of Object.entries(code)) {
         if (!c.all && !c.hosts.length) continue;
         const matches = scope.matches ?? (c.all ? ['<all_urls>'] : hostsToMatches(c.hosts));
         if (!matches.length) continue;
         wanted.push({
-          id: `hz-upd-${id}-${world.toLowerCase()}`,
+          id: `hz-us-${set.id}-${world.toLowerCase()}`,
           js: [{ code: c.code }],
           matches,
-          ...(exclude.length ? { excludeMatches: exclude } : {}),
+          ...(scope.exclude.length ? { excludeMatches: scope.exclude } : {}),
           world: (world === 'MAIN' ? 'MAIN' : 'USER_SCRIPT') as chrome.userScripts.ExecutionWorld,
           runAt: 'document_start' as chrome.extensionTypes.RunAt,
           allFrames: true,
@@ -98,7 +127,7 @@ export async function applyUpdatedScriptlets(units: Map<string, BundledUnit>, si
       }
     }
   }
-  const current = (await api.getScripts()).filter((s) => s.id.startsWith('hz-upd-'));
+  const current = (await api.getScripts()).filter((s) => s.id.startsWith('hz-'));
   const key = (s: chrome.userScripts.RegisteredUserScript) => stableJson({ id: s.id, js: s.js, matches: s.matches, excludeMatches: s.excludeMatches ?? [], world: s.world, runAt: s.runAt, allFrames: s.allFrames });
   const wantedById = new Map(wanted.map((s) => [s.id, s]));
   const remove = current.filter((s) => !wantedById.has(s.id) || key(s) !== key(wantedById.get(s.id)!)).map((s) => s.id);
