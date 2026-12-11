@@ -6,18 +6,22 @@
 //   node scripts/fetch-lists.mjs --force         ignore cached ETags
 //
 // A list with several URLs is stored as one file, parts in catalog order, each
-// preceded by a "! hormuz-source: <url>" comment line. lists/cache/index.json
-// records ETags, fetch time, size and SHA-256 per URL. List text is data: it is
-// never executed.
+// preceded by a "! hormuz-source: <url>" comment line. `!#include` lines are
+// followed as uBO does (same origin, same directory or below, one level; see
+// extension/src/shared/listText.ts, which the extension's updater uses too).
+// lists/cache/index.json records ETags, fetch time, size and SHA-256 per URL;
+// lists/cache/lists.json records, per list, every file it was assembled from.
+// List text is data: it is never executed.
 
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
+import { joinParts, MAX_LIST_BYTES, resolveIncludes } from '../extension/src/shared/listText.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const CACHE = path.join(ROOT, 'lists', 'cache');
-const MAX_BYTES = 32 * 1024 * 1024;
+const MAX_BYTES = MAX_LIST_BYTES;
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -34,6 +38,8 @@ if (wanted) {
 await mkdir(CACHE, { recursive: true });
 const indexPath = path.join(CACHE, 'index.json');
 const index = JSON.parse(await readFile(indexPath, 'utf8').catch(() => '{}'));
+const listsPath = path.join(CACHE, 'lists.json');
+const listFiles = JSON.parse(await readFile(listsPath, 'utf8').catch(() => '{}'));
 
 async function fetchPart(url) {
   const prev = index[url];
@@ -66,18 +72,31 @@ let failed = false;
 for (const list of lists) {
   try {
     const parts = [];
+    const files = [];
+    const record = (url, meta, includedBy) => {
+      index[url] = meta;
+      files.push({ url, sha256: meta.sha256, bytes: meta.bytes, fetchedAt: meta.fetchedAt, ...(includedBy ? { includedBy } : {}) });
+    };
     for (const url of list.urls) {
       const part = await fetchPart(url);
-      index[url] = part.meta;
-      parts.push(`! hormuz-source: ${url}\n${part.text.replace(/\r\n/g, '\n').trimEnd()}\n`);
+      record(url, part.meta);
       console.log(`${part.fresh ? 'fetched ' : 'cached  '} ${list.id}  ${url}`);
+      const resolved = await resolveIncludes(part.text, url, async (inc) => {
+        const p = await fetchPart(inc);
+        record(inc, p.meta, url);
+        console.log(`${p.fresh ? 'fetched ' : 'cached  '} ${list.id}    include ${inc}`);
+        return p.text;
+      });
+      for (const s of resolved.skipped) console.warn(`skipped  ${list.id}    ${s.line} in ${s.in}: ${s.reason}`);
+      parts.push({ url, text: resolved.text });
     }
-    await writeFile(path.join(CACHE, `${list.id}.txt`), parts.join(''));
+    await writeFile(path.join(CACHE, `${list.id}.txt`), joinParts(parts));
+    listFiles[list.id] = { files };
   } catch (err) {
     failed = true;
     console.error(`failed   ${list.id}: ${err.message}`);
   }
 }
-
 await writeFile(indexPath, JSON.stringify(index, null, 2) + '\n');
+await writeFile(listsPath, JSON.stringify(listFiles, null, 2) + '\n');
 process.exit(failed ? 1 : 0);

@@ -223,6 +223,8 @@ Acceptance:
 
 ## Fix before M4: follow `!#include`
 
+**Status: done, 2026-12-11.** `npm run build-rulesets` now builds core with 20,859 rules (291 regex after Chromium refused 51 new ones, 1,048 redirect or modifyHeaders), 32,637 hiding and 10,319 scriptlet filters, from 129,454 network filters; before: 18,001 rules and 3,177 scriptlet filters. Unit tests in `extension/test/unit/listText.test.ts`; `npm test` and `npm run test:e2e` (60 passed, 7 skipped) pass; the live YouTube check is unchanged (player ad placements 1 to 0, feed ad cards 8 visible to 0). `lists/cache/lists.json` records the files of every list; `rulesets/index.json` carries them with each ruleset's compile options.
+
 Scope: DESIGN.md 21.2, "`!#include`": `extension/src/shared/listText.ts` (joining parts, resolving includes, reading `! Expires:`), used by `scripts/fetch-lists.mjs`; `rulesets/index.json` records every URL with its `sha256`, `bytes` and `fetchedAt`, and each ruleset's build options; DESIGN.md section 5's row on `!#if` is already updated.
 
 Acceptance:

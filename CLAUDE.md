@@ -106,10 +106,10 @@ The move to Linux:
 
 Design v1.5 (2026-12-11, written by Claude Fable, **not implemented yet**): the user's own filters and the page tools, DESIGN.md section 19 (right-click "Block element…", picker, zapper, reveal, the popup's list of the site's rules with undo), the rule that content scripts are untrusted (19.1), and more bundled lists with a first-run selection (section 20). The top slider preset was renamed from "Full" to "Complete". The browser facts under it were probed (`scripts/m4/platform-probe.mjs`, results in VERIFIED.md); the milestones turn them into tests.
 
-Design v1.6 (2026-12-11, Claude Opus, **not implemented yet**): list updates in the browser, automatic and on request, as a delta on top of the bundled rulesets (DESIGN.md section 21; probe `scripts/m4/update-probe.mjs`; measurements in VERIFIED.md). Found on the way: the build does not follow `!#include`, so the bundled uBlock filters miss about 32,600 lines, most of uBO's site fixes among them.
+Design v1.6 (2026-12-11, Claude Opus, **not implemented yet**): list updates in the browser, automatic and on request, as a delta on top of the bundled rulesets (DESIGN.md section 21; probe `scripts/m4/update-probe.mjs`; measurements in VERIFIED.md). Found on the way: the build did not follow `!#include`, so the bundled uBlock filters missed about 32,600 lines, most of uBO's site fixes among them. Fixed the same day (`extension/src/shared/listText.ts`, used by `fetch-lists`): core now has 20,859 rules and 10,319 scriptlet filters (before: 18,001 and 3,177).
 
 Next, in the build order of `docs/ROADMAP.md` (changed 2026-12-11 at the owner's request):
-0. **Follow `!#include`** in `fetch-lists` (a fix on its own, before M4).
+0. ~~Follow `!#include`~~ done 2026-12-11.
 1. **M4, My filters:** the user's filter text, compiled in the browser with `hormuz-wasm`; `storage.local` closed to content scripts; runtime cosmetic data in `storage.session`.
 2. **M4b, Page tools:** right-click "Block element…", picker, zapper, shortcuts, undo.
 3. **M4u, List updates:** automatic and "Update now"; `npm run update-lists` for a fresh build.

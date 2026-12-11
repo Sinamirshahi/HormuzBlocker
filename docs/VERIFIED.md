@@ -418,6 +418,8 @@ For DESIGN.md section 21.
 
 In every row four of the added rules are merged rules with over 1,000 domains each (about 100,000 domains together).
 
+**The build with includes** (2026-12-11, `npm run fetch-lists && npm run build-rulesets` after the fix): core 20,859 rules from 129,454 network filters, 32,637 hiding and 10,319 scriptlet filters. Chromium's `isRegexSupported` refused 51 of the newly included regexes, which the build drops and reports (291 regex rules remain). `node scripts/m3/check-youtube.mjs dist`, live, Austria: player ad placements 1 without the extension, 0 with it; home-feed ad cards 8 visible without, 0 with, as before the fix.
+
 **Compile cost, native.** `hormuz-cli build` for the full core (with includes): 0.96 s wall clock, 316 MB peak resident memory. The WASM figure in the service worker is the [VERIFY] of DESIGN.md 21.3.
 
 **List headers and servers** (2026-12-11). `! Expires:` is 8 hours for `quick-fixes.txt`; 5 days for `filters.txt`, `badware.txt`, `unbreak.txt`; 7 days for `privacy.txt`; 6 days for EasyList and EasyPrivacy (which also announce `! Diff-Expires: 317 minutes`); 5 days for AdGuard URL Tracking (with a `! Diff-Path:`); none for Peter Lowe's list. `ublockorigin.github.io` and `easylist.to` both send `ETag`, `Last-Modified` and `Content-Type: text/plain; charset=utf-8`.

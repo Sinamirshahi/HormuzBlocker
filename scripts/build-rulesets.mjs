@@ -32,6 +32,7 @@ const { values } = parseArgs({ options: { distributable: { type: 'boolean', defa
 const catalog = JSON.parse(await readFile(path.join(ROOT, 'lists', 'catalog.json'), 'utf8'));
 const listsById = new Map(catalog.lists.map((l) => [l.id, l]));
 const fetchIndex = JSON.parse(await readFile(path.join(CACHE, 'index.json'), 'utf8').catch(() => '{}'));
+const listFiles = JSON.parse(await readFile(path.join(CACHE, 'lists.json'), 'utf8').catch(() => '{}'));
 
 const rulesets = [];
 for (const rs of catalog.rulesets) {
@@ -117,13 +118,19 @@ const index = {
       networkFilters: s.networkFilters,
       dropped: s.dropped,
       pending: s.pending,
+      // The compile options, so the extension's list updater (DESIGN.md 21.3)
+      // compiles an update exactly as this build compiled the bundled version.
+      options: { maxRules: rs.maxRules ?? null, maxRegex: rs.maxRegex ?? null, trusted: true, merge: true },
       lists: rs.lists.map((l) => ({
         id: l.id,
         title: l.title,
         homepage: l.homepage,
         licence: l.licence,
         attribution: l.attribution,
+        urls: l.urls,
         fetchedAt: l.urls.map((u) => fetchIndex[u]?.fetchedAt).filter(Boolean).sort()[0] ?? null,
+        // Every file the list was assembled from (parts and includes), as compiled in.
+        files: listFiles[l.id]?.files ?? l.urls.map((u) => ({ url: u, sha256: fetchIndex[u]?.sha256 ?? null, bytes: fetchIndex[u]?.bytes ?? null, fetchedAt: fetchIndex[u]?.fetchedAt ?? null })),
       })),
     };
   }),
