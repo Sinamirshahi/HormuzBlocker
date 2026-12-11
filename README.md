@@ -11,12 +11,12 @@ A Manifest V3 ad and tracker blocker for Chromium-based browsers (Chrome, Edge, 
 - **Per-site switch:** blocking can be switched off per site.
 - **Full Blockade:** a text-only mode. Pages load only their text and layout; images, video, scripts, fonts, frames and third-party background requests are blocked on every site except the ones where blocking is off.
 - **Block element:** right-click anything and choose "Block element…", or use the popup's Block element button: the element is selected, you choose how wide the rule should be (with a live count and a preview), and Hide makes it disappear on that site for good. "Just this once" and the popup's Zap button remove elements until the page reloads. Keyboard shortcuts can be assigned at chrome://extensions/shortcuts.
+- **List updates:** the bundled lists update in the browser, on each list's own schedule (every 8 hours for uBlock's quick fixes, every few days for the rest), or at once with "Update now" in the dashboard's Lists tab. An update is applied as changes on top of the lists built into the extension; "Use the bundled version" takes it back. Updated scriptlets (most YouTube fixes) need "Allow User Scripts" switched on for the extension.
 - **Your own filters:** the dashboard's My filters tab takes filters in uBlock Origin's syntax (a uBO "My filters" export imports as it is) and shows for every line whether it is used and why not. The popup lists your rules for the current site, with on/off, delete and undo. Your filters take precedence over every list.
 - **Dashboard:** manages the lists, your filters and the sites.
 
 Not yet included:
-- Scriptlet filters (`##+js(…)`) in your own filters: accepted and shown as waiting; they need list updates (M4u).
-- Lists that update by themselves in the browser (designed). Until then the lists are as old as the build: run `npm run fetch-lists`, `npm run build-rulesets` and `npm run package` again, then press Reload on the extension card.
+- Scriptlet filters (`##+js(…)`) in your own filters: accepted and shown as waiting; they come with subscribed lists (M4d).
 - Generic hiding rules that apply to every site (an optional "Complete" mode).
 - The per-site firewall, the request logger and the Breakage Doctor (see [docs/ROADMAP.md](docs/ROADMAP.md)).
 
@@ -62,16 +62,19 @@ If you were already on YouTube, reload the tab once after installing.
 - **Popup:** shows whether blocking is on for the current site. **Turn off on this site** trusts the site and everything it loads, until you turn it back on. Reload the page to apply the change.
 - **Full Blockade** (popup checkbox): only the text and layout of pages are loaded, which saves data and stops most page scripts. It does not make you invisible: the page and its stylesheets are still fetched as usual, so the sites still see your visit. Pages that build their text with JavaScript stay empty; turn blocking off for such a site and it loads normally again, Full Blockade or not. Images and videos opened directly in a tab are blocked too; PDFs and downloads are not. A few sites deliver their pages through their own background script (a service worker); on those, some of the page's own scripts still run. Pages already open change when you reload them. While it is on, the toolbar badge is red and the dashboard shows a banner with **Turn off Full Blockade**.
 - **Dashboard** (popup → Dashboard, or the extension's Options):
-  - **Lists:** enable or disable filter lists. The bars show how much of the browser's rule budget they use.
+  - **Lists:** list updates (automatic on or off, **Update now**, what each list's update changed, **Use the bundled version**), and enable or disable filter lists. The bars show how much of the browser's rule budget they use.
+  - **My filters:** your own filters, with a status for every line.
   - **Sites:** the sites where blocking is off.
   - **About:** versions, licences and list credits.
 
 ## Update the filter lists
 
-The lists are compiled into the extension. YouTube changes its ad delivery every few weeks and the uBlock filter lists follow within days, so refresh them now and then, and whenever YouTube ads come back:
+The extension updates its lists by itself (see the dashboard's Lists tab), and **Update now** checks at once, for example when YouTube ads come back. Updated scriptlets, which carry most YouTube fixes, need **Allow User Scripts** switched on for HormuzBlocker on the browser's extensions page.
 
-```powershell
-npm run fetch-lists; npm run build-rulesets; npm run package
+An update is applied on top of the lists built into the extension, within a budget that lasts about a year. To start again from fresh lists (the Lists tab asks for it when a list has changed too much), rebuild:
+
+```bash
+npm run update-lists
 ```
 
 Then click **Reload** on the extension's card in each browser. The folders keep their location, so your settings stay.

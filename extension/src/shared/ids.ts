@@ -11,6 +11,8 @@ export const DYNAMIC = {
   FIREWALL: { min: 10_000, max: 99_999 },
   USER_FILTERS: { min: 100_000, max: 199_999 },
   SUBSCRIPTIONS: { min: 200_000, max: 200_000 + 16 * 50_000 - 1 },
+  /** Updates of the bundled rulesets (section 21): 100,000 ids per ruleset, by its index in rulesets/index.json. */
+  BUNDLED_UPDATES: { min: 1_000_000, max: 1_000_000 + 90 * 100_000 - 1 },
 } as const satisfies Record<string, Range>;
 
 /** Parts of the SYSTEM range, each replaced as a unit by the reconciler. */
@@ -31,6 +33,13 @@ export function subscriptionSlot(k: number): Range {
   if (!Number.isInteger(k) || k < 0 || k > 15) throw new RangeError(`subscription slot ${k}`);
   const min = DYNAMIC.SUBSCRIPTIONS.min + k * 50_000;
   return { min, max: min + 49_999 };
+}
+
+/** Id range of the update of the bundled ruleset with index r (0–89) in rulesets/index.json. */
+export function bundledUpdateRange(r: number): Range {
+  if (!Number.isInteger(r) || r < 0 || r > 89) throw new RangeError(`bundled ruleset index ${r}`);
+  const min = DYNAMIC.BUNDLED_UPDATES.min + r * 100_000;
+  return { min, max: min + 99_999 };
 }
 
 export function inRange(id: number, r: Range): boolean {

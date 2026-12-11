@@ -16,6 +16,18 @@ export interface Runtime {
   /** Exceptions: cancel these entries from every source. */
   except: Set<string>;
   off: Set<OffKind>;
+  /** Updates of bundled rulesets (section 21.4): ruleset id -> key -> changes. */
+  deltas: Map<string, Map<string, Delta>>;
+}
+
+/** Changes to one bundled ruleset at one key, validated. */
+export interface Delta {
+  s: Entry[];
+  x: Entry[];
+  rs: Entry[];
+  rx: Entry[];
+  off: OffKind[];
+  roff: OffKind[];
 }
 
 const MAX_SELECTOR = 8_192;
@@ -71,7 +83,7 @@ function entries(v: unknown): Entry[] {
 
 /** Builds the runtime view for this document from `cs:<key>` records. */
 export function runtimeFrom(records: Record<string, unknown>, keys: string[]): Runtime {
-  const rt: Runtime = { specific: [], generic: [], except: new Set(), off: new Set() };
+  const rt: Runtime = { specific: [], generic: [], except: new Set(), off: new Set(), deltas: new Map() };
   const notHere = new Set<string>();
   const specific: Entry[] = [];
   for (const key of [...keys, '*']) {
@@ -84,6 +96,18 @@ export function runtimeFrom(records: Record<string, unknown>, keys: string[]): R
     for (const e of entries(r['x'])) rt.except.add(JSON.stringify(e));
     if (key !== '*') for (const e of entries(r['n'])) notHere.add(JSON.stringify(e));
     if (Array.isArray(r['off'])) for (const k of r['off']) if (k === 'all' || k === 'specific' || k === 'generic') rt.off.add(k);
+    const d = r['d'];
+    if (key !== '*' && d && typeof d === 'object') {
+      for (const [ruleset, v] of Object.entries(d as Record<string, unknown>).slice(0, 100)) {
+        if (ruleset.length > 64 || !v || typeof v !== 'object') continue;
+        const o = v as Record<string, unknown>;
+        const kinds = (x: unknown): OffKind[] => (Array.isArray(x) ? x.filter((k): k is OffKind => k === 'all' || k === 'specific') : []);
+        const delta: Delta = { s: entries(o['s']), x: entries(o['x']), rs: entries(o['rs']), rx: entries(o['rx']), off: kinds(o['off']), roff: kinds(o['roff']) };
+        const perKey = rt.deltas.get(ruleset) ?? new Map<string, Delta>();
+        perKey.set(key, delta);
+        rt.deltas.set(ruleset, perKey);
+      }
+    }
   }
   rt.specific = specific.filter((e) => !notHere.has(JSON.stringify(e)));
   rt.generic = rt.generic.filter((e) => !notHere.has(JSON.stringify(e)));

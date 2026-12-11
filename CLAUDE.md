@@ -68,6 +68,7 @@ Environment variables are shown in bash syntax (PowerShell: `$env:NAME='value'; 
 | Re-render the icons from `extension/src/icons/logo.svg` | `node scripts/render-icons.mjs` |
 | Check live YouTube with and without the build | `node scripts/m3/check-youtube.mjs dist` |
 | Build the WASM module (needed before typecheck and the test build) | `npm run build:wasm` |
+| Fresh lists, rebuilt release folders, in one go | `npm run update-lists` |
 | Production build → `dist/` (builds the WASM module first) | `npm run build` |
 | Load-ready folders, one per browser → `release/chrome`, `release/edge`, `release/brave` | `npm run package` |
 | Test build with probes → `dist-test/` | `npm run build:test` |
@@ -83,6 +84,7 @@ Environment variables are shown in bash syntax (PowerShell: `$env:NAME='value'; 
 | Browser facts behind the page tools (throwaway extension; results in `docs/VERIFIED.md`, "Page tools") | `node scripts/m4/platform-probe.mjs` |
 | Browser facts behind list updates (results in `docs/VERIFIED.md`, "List updates") | `node scripts/m4/update-probe.mjs` |
 | How much the core lists change over time (results in `docs/VERIFIED.md`, "List updates") | `node scripts/m4/measure-drift.mjs` |
+| Live list update against the real list servers | `node scripts/m4/check-list-update.mjs dist` |
 
 End-to-end tests run headless in Playwright's bundled Chromium with fresh profiles, each loading a private copy of the extension folder. Read the "Testing notes" at the end of `docs/VERIFIED.md` before writing new ones.
 
@@ -104,6 +106,8 @@ After M4 (2026-12-11): `npm test` passes (44 unit tests and the Rust tests), `np
 
 After M4b (2026-12-11): `npm test` passes (55 unit tests and the Rust tests), `npm run test:e2e` 86 passed, 7 skipped.
 
+After M4u (2026-12-11): `npm test` passes (65 unit tests and the Rust tests), `npm run test:e2e` 96 passed, 7 skipped.
+
 The move to Linux:
 - The vendored uBO files arrived with Windows line endings (CRLF), from a Windows git checkout. They were re-vendored at the same commit (`npm run vendor-ubo -- --commit 81f8231aa46a9147121b190c364fb644831f1c19`). The content is unchanged and no file has CRLF line endings now.
 - The cross-browser check on Linux matches Windows (`docs/VERIFIED.md`, "Linux re-check").
@@ -116,7 +120,7 @@ Next, in the build order of `docs/ROADMAP.md` (changed 2026-12-11 at the owner's
 0. ~~Follow `!#include`~~ done 2026-12-11.
 1. ~~**M4, My filters**~~ done 2026-12-11: the dashboard's My filters tab and the popup's "Your rules on this site"; compiled in the browser with `hormuz-wasm`; `storage.local` closed to content scripts; runtime cosmetic data in `storage.session`.
 2. ~~**M4b, Page tools**~~ done 2026-12-11: right-click "Block element…", picker, zapper, shortcuts, undo.
-3. **M4u, List updates:** automatic and "Update now"; `npm run update-lists` for a fresh build.
+3. ~~**M4u, List updates**~~ done 2026-12-11: automatic and "Update now" in the Lists tab; `npm run update-lists` for a fresh build.
 4. **The rest of M3:**
    - generic cosmetic filtering, the "Complete" mode (`generic.ts`; 13,770 generic filters are compiled but not packaged);
    - the separate `cosmetic`, `generic` and `scriptlets` per-site switches;

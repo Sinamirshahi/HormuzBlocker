@@ -16,6 +16,7 @@
     "build-rulesets": "node scripts/build-rulesets.mjs",
     "package": "node scripts/build-wasm.mjs && node extension/build.mjs && node scripts/package.mjs",
     "vendor-ubo": "node scripts/vendor-ubo.mjs",
+    "update-lists": "npm run fetch-lists && npm run build-rulesets && npm run package",
     "typecheck": "tsc -p extension/tsconfig.json && tsc -p extension/test/tsconfig.json",
     "test:rust": "cargo test --workspace --release",
     "test:unit": "vitest run --passWithNoTests",

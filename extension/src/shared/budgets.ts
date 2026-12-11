@@ -23,6 +23,33 @@ export const USER_FILTER_LIMITS = {
   TEXT: 512 * 1024,
 } as const;
 
+/**
+ * Updates of the bundled lists (section 21): all updated rulesets together.
+ * At the pace measured in section 21.1 this lasts about a year without a rebuild.
+ */
+export const UPDATE_LIMITS = {
+  RULES: 4_000,
+  REGEX: 200,
+  UNSAFE: 500,
+  /** Chrome lets an extension disable at most 5,000 static rules. */
+  DISABLED: 5_000,
+} as const;
+
+/** When a list file is checked again (section 21.2). */
+export const UPDATE_SCHEDULE = {
+  MIN: 4 * 3_600_000,
+  MAX: 7 * 86_400_000,
+  DEFAULT: 86_400_000,
+  /** After the first and the second failure in a row; then the normal interval. */
+  BACKOFF: [3_600_000, 4 * 3_600_000],
+  /** Never before this long after the worker started the schedule, so updates do not slow a browser start. */
+  START_DELAY: 60_000,
+  /** A file below this fraction of its bundled size is refused. */
+  MIN_SIZE_RATIO: 0.5,
+  /** An update below this fraction of the build's network filters is refused. */
+  MIN_FILTER_RATIO: 0.8,
+} as const;
+
 /** Room for runtime cosmetic data in storage.session (section 19.3). */
 export const RUNTIME_COSMETIC_BYTES = 8 * 1024 * 1024;
 

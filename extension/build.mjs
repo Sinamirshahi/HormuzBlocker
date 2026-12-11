@@ -15,6 +15,8 @@ import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
+import { gzipSync } from 'node:zlib';
+import { registryToData } from './src/shared/scriptletGen.ts';
 import { generateCosmetic } from './content.mjs';
 import { generateScriptlets, loadRegistry } from './scriptlets.mjs';
 
@@ -126,6 +128,22 @@ if (isTest) {
   ruleResources.push({ id: 'test-content', enabled: true, path: 'rulesets/test/test-content.json' });
   index.rulesets.push({ id: 'test-content', title: 'Test: content', defaultEnabled: true, rules: fixture.rules, regexRules: fixture.regexRules, lists: [] });
   contentSources.push({ id: 'test-content', content: JSON.parse(await readFile(path.join(TEST_RULESETS_OUT, 'content', 'test-content.json'), 'utf8')) });
+  // The fixture list as if it had been downloaded, so the list-update tests
+  // (section 21) can serve newer versions of it from the test server.
+  const fixtureText = await readFile(path.join(FIXTURES, 'lists', 'test-content.txt'));
+  const fixtureUrl = 'https://lists.example/test-content.txt';
+  Object.assign(index.rulesets.at(-1), {
+    networkFilters: fixture.networkFilters,
+    options: { maxRules: null, maxRegex: null, trusted: true, merge: true },
+    lists: [
+      {
+        id: 'test-content',
+        title: 'Test: content',
+        urls: [fixtureUrl],
+        files: [{ url: fixtureUrl, sha256: createHash('sha256').update(fixtureText).digest('hex'), bytes: fixtureText.length, fetchedAt: new Date().toISOString() }],
+      },
+    ],
+  });
   await cp(path.join(FIXTURES, 'war'), path.join(outdir, 'war'), { recursive: true });
 }
 
@@ -144,6 +162,16 @@ await writeFile(path.join(outdir, 'build.json'), JSON.stringify({ compiler: comp
 const registry = await loadRegistry(VENDOR_UBO, path.join(EXT, 'src', 'war'));
 const scriptlets = generateScriptlets(registry, contentSources);
 const cosmetic = generateCosmetic(contentSources);
+// For list updates (section 21): the scriptlet registry as data, so the worker
+// can build user scripts from an updated list, and every ruleset's cosmetic
+// and scriptlet filters with their sources, the baseline an update is
+// compared with (and the source map reveal reads, 19.9).
+await mkdir(path.join(outdir, 'scriptlets'), { recursive: true });
+await writeFile(path.join(outdir, 'scriptlets', 'registry.json'), JSON.stringify(registryToData(registry, registry.aliases)));
+await mkdir(path.join(outdir, 'content', 'source'), { recursive: true });
+for (const { id, content } of contentSources) {
+  await writeFile(path.join(outdir, 'content', 'source', `${id}.json.gz`), gzipSync(JSON.stringify(content), { level: 9 }));
+}
 for (const [file, code] of [...scriptlets.files, ...cosmetic.files]) {
   await mkdir(path.dirname(path.join(outdir, file)), { recursive: true });
   await writeFile(path.join(outdir, file), code);
@@ -178,7 +206,7 @@ function compileTestContent() {
   writeFileSync(specPath, JSON.stringify(spec));
   execFileSync(cli, ['build', specPath], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
   const summary = JSON.parse(readFileSync(path.join(TEST_RULESETS_OUT, 'summary.json'), 'utf8'));
-  return { rules: summary[0].rules, regexRules: summary[0].regexRules };
+  return { rules: summary[0].rules, regexRules: summary[0].regexRules, networkFilters: summary[0].networkFilters };
 }
 
 await mkdir(path.join(outdir, 'rulesets'), { recursive: true });

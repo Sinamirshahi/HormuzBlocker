@@ -307,5 +307,62 @@
   },
   "filtersContextMenu": {
     "message": "Show \"Block element…\" in the page's right-click menu"
+  },
+  "updatesTitle": {
+    "message": "List updates"
+  },
+  "updatesAuto": {
+    "message": "Update lists automatically"
+  },
+  "updatesNow": {
+    "message": "Update now"
+  },
+  "updatesChecking": {
+    "message": "Checking…"
+  },
+  "updatesLastChecked": {
+    "message": "Last checked: $1"
+  },
+  "updatesNever": {
+    "message": "Not checked yet. Lists are as old as this build until the first check."
+  },
+  "updatesResult": {
+    "message": "Checked: $1 changed, $2 unchanged, $3 failed."
+  },
+  "updatesBundled": {
+    "message": "Same as the version in this build ($1)."
+  },
+  "updatesUpdated": {
+    "message": "Updated $1: $2 rules added, $3 removed; $4 hiding rules added, $5 removed."
+  },
+  "updatesScriptletsUpdated": {
+    "message": "Its scriptlets were updated too."
+  },
+  "updatesScriptletsNeedUserScripts": {
+    "message": "Its scriptlets were not updated: that needs \"Allow User Scripts\", which you can switch on for HormuzBlocker on the extensions page."
+  },
+  "updatesOpenExtensionPage": {
+    "message": "Open the extensions page"
+  },
+  "updatesRefused": {
+    "message": "An update was refused ($1); the previous version stays in force."
+  },
+  "updatesOverBudget": {
+    "message": "This list has changed too much since the extension was built. Rebuild it (npm run update-lists) and reload it on the extensions page."
+  },
+  "updatesError": {
+    "message": "Updating failed: $1"
+  },
+  "updatesFrozen": {
+    "message": "Using the version in this build; updates are paused."
+  },
+  "updatesUseBundled": {
+    "message": "Use the bundled version"
+  },
+  "updatesDownloadFailed": {
+    "message": "Download failed ($2): $1"
+  },
+  "updatesStale": {
+    "message": "Not updated for more than 14 days."
   }
 }

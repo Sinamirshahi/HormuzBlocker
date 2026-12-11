@@ -86,10 +86,20 @@ export function runtimeCosmetic(hide: readonly HideFilter[], off: readonly Cosme
   return out;
 }
 
-/** The storage.session records for all runtime sources, `cs:ready` excluded. */
-export function sessionRecords(user: Record<string, Part>): Record<string, Record_> {
+/**
+ * The storage.session records for all runtime sources, `cs:ready` excluded:
+ * the user's filters at the top level, updates of bundled rulesets under `d`
+ * by ruleset id (section 21.4).
+ */
+export function sessionRecords(user: Record<string, Part>, bundled: Record<string, Record<string, unknown>> = {}): Record<string, Record_> {
   const out: Record<string, Record_> = {};
   for (const [k, part] of Object.entries(user)) out[keyOf(k)] = { ...part };
+  for (const [ruleset, perKey] of Object.entries(bundled)) {
+    for (const [k, delta] of Object.entries(perKey)) {
+      const rec = (out[keyOf(k)] ??= {});
+      (rec.d ??= {})[ruleset] = delta;
+    }
+  }
   return out;
 }
 

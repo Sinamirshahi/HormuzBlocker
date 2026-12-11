@@ -165,3 +165,30 @@ form.add {
   align-items: center;
   margin: 12px 0;
 }
+
+/* List updates (DESIGN.md section 21.6) */
+.updates {
+  margin-bottom: 18px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.updates .row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.updates .update-lines {
+  list-style: none;
+  padding: 0;
+}
+
+.updates .update-lines li {
+  margin: 10px 0;
+}
+
+.updates .update-lines p {
+  margin: 2px 0;
+}

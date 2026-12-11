@@ -446,6 +446,17 @@ Tests: `extension/test/e2e/m4b/tools.spec.ts`, Playwright's Chromium 159, Fedora
 - **Refusals.** `hz:tool.save` from a page with a wrong nonce, without a session, or with a line for another site, a `:style()`, an exception, a scriptlet, an `@@` rule or a network rule without `domain=`, is refused; clicks the page synthesises on the overlay host reach nothing.
 - **Harness.** `chrome.commands.getAll()` also lists Chrome's own `_execute_action`. `chrome.tabs.query` does not report the address of an `about:blank` tab (no host access), so a test creates such a tab itself to know its id.
 
+## M4u findings (2026-12-11)
+
+- **WASM compile in the worker** (`m4u/wasm-compile.spec.ts`, settles the [VERIFY] of DESIGN.md 21.3): the full core lists (uBlock filters with includes, EasyList, EasyPrivacy; 7 MB of text) compile in the test build's service worker in 1.06 s (two runs: 1,056 and 1,061 ms). The JSON result is 18.5 MB; the module's linear memory grows to 209 MB (it never shrinks; it is released when the idle worker stops).
+- **Effective rules after an update** (`m4u/updates.spec.ts`): with the bundled `test-content` ruleset and a newer version of its list served by the test server, the static rules left enabled plus the update's dynamic rules equal, as a set, the rules of a fresh compile of the new text. Adding `||added.test^` to a list that already had `||lists.test^` replaced the merged rule: two bundled rules disabled, one merged rule added.
+- **Requests.** The second check sent `If-None-Match` and got `304`; no list request carried the cookie the test server had set for the list host. With a bundled filter blocking the list host, the extension's download went through (LIST_FETCH rule) and a web page's fetch of it stayed blocked. With Full Blockade on, the update downloaded too.
+- **Restart.** After a browser restart in the harness (a fresh install, section 2) the reconciler restored the two disabled static rules and the dynamic rule, and compiled nothing (no WASM loaded).
+- **Alarm.** With updates on "manual", no alarm exists; switched to automatic with a file due, the alarm fired with no page open and the update was applied.
+- **Refusals.** An HTML page, an empty file and a file under half its bundled size were refused at download; a version with under 80 % of the build's network filters was refused at compile (`looks-truncated`); 4,001 added rules exceeded the update budget (`over-budget`). Each time the previous update stayed in force.
+- **Scriptlets.** With "Allow User Scripts" off, the packaged scriptlets kept running and the Lists tab said why; after switching it on, the reconciler registered the updated set as user scripts, the packaged file was left out, and on reload the added scriptlet ran and the removed one did not.
+- **Live** (`node scripts/m4/check-list-update.mjs dist`, production build, real list servers, Austria): "Update now" took 5.4 s for 19 files (7.1 MB) including compile and apply. Core had changed since the morning's build (one rule replaced); Peter Lowe's list was the bundled version; the next check was scheduled 8 hours ahead.
+
 ## Testing notes for later milestones
 
 - URLs in the e2e suite carry a port (`http://ads.test:PORT/…`), so `||ads.test/path` never matches. Use `requestDomains` (or `||ads.test^`) plus a separate path filter.

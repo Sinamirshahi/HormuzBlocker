@@ -3,7 +3,7 @@
 // `globalThis.__hzProbe` through Playwright's worker.evaluate().
 
 import '../../src/sw/index.ts';
-import initWasm, { Analyzer } from '../../generated/wasm/hormuz_wasm.js';
+import initWasm, { Analyzer, compile as wasmCompile } from '../../generated/wasm/hormuz_wasm.js';
 
 const GATE_KEY = 'probe.gate';
 
@@ -56,6 +56,21 @@ const probe = {
     const t0 = performance.now();
     await initWasm({ module_or_path: chrome.runtime.getURL('wasm/hormuz_wasm_bg.wasm') });
     return performance.now() - t0;
+  },
+  /** Compiles lists in WASM here in the worker; returns time, output size and the WASM memory afterwards (DESIGN.md 21.3). */
+  async compileTimed(lists: { id: string; text: string }[], options: string): Promise<{ ms: number; rules: number; outputBytes: number; wasmMemoryBytes: number }> {
+    const exports = (await initWasm({ module_or_path: chrome.runtime.getURL('wasm/hormuz_wasm_bg.wasm') })) as unknown as { memory: WebAssembly.Memory };
+    const t0 = performance.now();
+    const out = wasmCompile(lists.map((l) => l.id), lists.map((l) => l.text), options);
+    const ms = performance.now() - t0;
+    return { ms, rules: (JSON.parse(out) as { dnr: unknown[] }).dnr.length, outputBytes: out.length, wasmMemoryBytes: exports.memory.buffer.byteLength };
+  },
+  /** The rules a fresh compile of these lists gives, with the build's options for the test ruleset (M4u tests). */
+  async compileRules(lists: { id: string; text: string }[]): Promise<unknown[]> {
+    await initWasm({ module_or_path: chrome.runtime.getURL('wasm/hormuz_wasm_bg.wasm') });
+    const resources = ((await (await fetch(chrome.runtime.getURL('rulesets/resources.json'))).json()) as { resources: unknown[] }).resources;
+    const out = wasmCompile(lists.map((l) => l.id), lists.map((l) => l.text), JSON.stringify({ idBase: 1, merge: true, trusted: true, resources }));
+    return (JSON.parse(out) as { dnr: unknown[] }).dnr;
   },
   analyze(filters: string, url: string, sourceUrl: string, type: string): unknown {
     return Analyzer.fromFilters(filters).check(url, sourceUrl, type, undefined);

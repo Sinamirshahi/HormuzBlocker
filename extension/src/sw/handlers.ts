@@ -3,6 +3,8 @@
 import { migrate, RECONCILE_KEYS, removeTmpKeys } from '../shared/storage.ts';
 import { ensureRuntimeCosmetic, reconcile } from './reconciler.ts';
 import { readRecords } from './runtimeData.ts';
+import { ALARM } from './lists/apply.ts';
+import { runUpdate } from './lists/update.ts';
 import { endSession, MENU_ID, onToolMessage, startTool, TOOLS, type Hints, type ToolName } from './tools.ts';
 
 async function enableBadge(): Promise<void> {
@@ -59,6 +61,20 @@ export function onMessage(msg: unknown, sender: chrome.runtime.MessageSender, se
   if (m?.type === 'reconcile') {
     if (!trusted) return false;
     reconcile('ui').then(sendResponse, (e: unknown) => sendResponse({ ok: false, error: String(e) }));
+    return true;
+  }
+  if (m?.type === 'lists.update') {
+    if (!trusted) return false;
+    const force = (msg as { force?: unknown }).force === true;
+    void (async () => {
+      try {
+        const summary = await runUpdate({ force });
+        const status = await reconcile('lists');
+        sendResponse({ ok: true, summary, status });
+      } catch (e) {
+        sendResponse({ ok: false, error: String((e as Error)?.message ?? e) });
+      }
+    })();
     return true;
   }
   if (m?.type === 'tool.start') {
@@ -122,4 +138,14 @@ export function onCommand(command: string, tab?: chrome.tabs.Tab): void {
 /** A closed tab's session goes with it. */
 export function onTabRemoved(tabId: number): void {
   void endSession(tabId);
+}
+
+/** The list-update alarm (DESIGN.md section 21.2). */
+export function onAlarm(alarm: chrome.alarms.Alarm): void {
+  if (alarm.name !== ALARM) return;
+  void (async () => {
+    await runUpdate({ force: false }).catch(() => undefined);
+    // The schedule changed even if no list did.
+    await reconcile('lists-alarm');
+  })();
 }

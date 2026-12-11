@@ -5,7 +5,7 @@ Design v1.5, 2026-12-11: revised after milestones M0 to M2 and the first part of
 Two markers appear throughout:
 
 - **[VERIFIED]**: checked on 2026-12-10 (the rows marked "page tools" and "list updates" on 2026-12-11), either against the Chrome extension docs, the Chromium or adblock-rust source and the uBO / uBO Lite repositories, or in a real browser by the M0 checks. Browser evidence is in [VERIFIED.md](VERIFIED.md), and the end-to-end tests under `extension/test/e2e/m0/` keep asserting it.
-- **[VERIFY]**: believed true, not yet proven. None remained after M0; v1.5 and v1.6 add one each, in sections 20 and 21. Mark any new assumption this way, test it in a real browser, and record the result in VERIFIED.md before building on it.
+- **[VERIFY]**: believed true, not yet proven. None remained after M0; v1.5 added one, in section 20 (open). v1.6 added one in section 21, settled in M4u. Mark any new assumption this way, test it in a real browser, and record the result in VERIFIED.md before building on it.
 
 ## 1. What HormuzBlocker is
 
@@ -705,7 +705,7 @@ Harness facts (verified in M0; details in VERIFIED.md, "Testing notes"):
 - With the real rulesets enabled in the test build, test assets need names no filter list matches (`/hzt/hzasset.gif`, not `/pixel.gif`).
 - The browser's own context menu and keyboard shortcuts for commands cannot be driven by a test. Tests start a tool through the same `startTool` path with the `tool.start` message, and make the right-click itself with a real mouse event (`page.click(…, { button: 'right' })`), which the recorder of 19.5 sees. (Chromium's bindings have an undocumented `onClicked.dispatch()`; the suite does not depend on it.)
 - Every browser start in the harness is a fresh install (section 2). Tests of state that must survive a restart therefore show that the reconciler restores it, not that the browser keeps it. `runtime.reload()` cannot be tested.
-- List updates are tested against the test server: the test build lets a probe point a ruleset's URLs at `http://lists.test:<port>/` and accepts `http:` there; the production build has neither.
+- List updates are tested against the test server: in the test build, the storage key `test.listUrlPrefix` (`{ from, to }`) points list URLs at `http://lists.test:<port>/`, `http:` is accepted, and the alarm may fire a second after a run instead of a minute. The test build never downloads real lists: it updates only rulesets whose URLs a test has redirected. The production build has none of this. The fixture ruleset `test-content` carries a list URL and baseline for these tests.
 
 ## 18. Risks and open decisions
 
@@ -1118,9 +1118,11 @@ If no file is newer than the build's, the ruleset is on its bundled version: no 
 7. **Budget**, all or nothing per ruleset: the added rules must fit what is left of the update budget (section 6) and the disabled rules what is left of the 5,000 the browser allows. If they do not fit, the ruleset keeps its previous state (an earlier update, or the bundled version), and its state is `over-budget`.
 8. Store the unit in IndexedDB `listUnits` under `bundled:<id>`: `{ hash, buildId, disable, dnr, cs, scriptlets?, counts, report }`. Write the ruleset's state to `lists.state` (21.5).
 
-A unit whose `buildId` is not the current build's is stale. After a rebuild, the new build becomes the baseline, and downloads older than the new build's own versions are no longer used.
+A unit whose `buildId` is not the current build's is stale. After a rebuild, the new build becomes the baseline, and downloads older than the new build's own versions are no longer used: `lists.state` records the build its texts were checked against, and texts recorded for another build are ignored until the next check downloads the files again.
 
-Measured natively: compiling the full core takes 0.96 s and peaks at 316 MB. **[VERIFY]** the time and peak memory of the same compile in WASM in the service worker; if the worker cannot do it reliably, the compile job moves to an offscreen document (uBO Lite compiles its custom filters in one).
+Merged rules (section 5, rule 4) make some changes look bigger than the filters: a host added to a list changes the merged rule it joins, so that bundled rule is disabled and the merged rule is added whole (Chrome accepts dynamic rules with very long domain lists, section 2).
+
+Measured natively: compiling the full core takes 0.96 s and peaks at 316 MB. **[VERIFIED]** (M4u) in WASM in the service worker: 1.06 s, an 18.5 MB JSON result, and the module's memory grows to 209 MB, which is released when the idle worker stops. So the compile job stays in the worker; no offscreen document is needed.
 
 ### 21.4 Applying an update
 
@@ -1130,7 +1132,7 @@ The reconciler, on every run, for each enabled ruleset whose state is `updated` 
 - **Disabled static rules:** `getDisabledRuleIds({ rulesetId })` must equal `unit.disable`; the difference is applied with `updateStaticRules`. For every other ruleset the set must be empty. The browser does not reliably keep this set: in the test harness every browser start is a fresh install and clears it (section 2), so it is checked on every run, not only when an update arrives.
 - **Order, so that blocking is never weaker during the switch:** when an update arrives, add its dynamic rules first, then disable the old static ones. When going back to the bundled version, enable the static rules first, then remove the dynamic ones.
 - **Cosmetic delta:** the `d` records go into the `cs:` refill (19.3). The bundled-list deltas come after the user's filters and before subscribed lists in the 8 MB budget.
-- **Scriptlets:** if the unit carries an updated set and `chrome.userScripts` is available, the ruleset's packaged scriptlet files are left out of the `hz-scriptlets-*` registrations, and the updated set is registered as user scripts: the same lookup structure as the packaged file, built from the packaged scriptlet sources and the updated arguments (section 8, D8). Without `userScripts`, the packaged scriptlets stay as built and the ruleset's state says "scriptlets not updated".
+- **Scriptlets:** if the unit carries an updated set and `chrome.userScripts` is available, the ruleset's packaged scriptlet files are left out of the `hz-scriptlets-*` registrations, and the updated set is registered as user scripts (`hz-upd-<ruleset>-<world>`): the same lookup structure as the packaged file, built by the same generator (`shared/scriptletGen.ts`, which the build uses too) from the packaged scriptlet sources (`scriptlets/registry.json`) and the updated arguments (section 8, D8). Scriptlets uBO marks as isolated-world run in the user-script world. Without `userScripts`, the packaged scriptlets stay as built and the ruleset's status says "scriptlets not updated".
 
 Network changes take effect at once. Cosmetic filters and scriptlets reach a page when it next loads.
 
@@ -1140,7 +1142,9 @@ Network changes take effect at once. Cosmetic filters and scriptlets reach a pag
 |-------|-----|---------|
 | `storage.local` | `settings.listUpdates` | `"auto"` (default) or `"manual"` |
 | | `lists.fetch` | per URL: `{ etag?, lastModified?, sha256, bytes, fetchedAt, checkedAt, interval, failures, error? }`. Not in `RECONCILE_KEYS`: a check that changes nothing does not run the reconciler. |
-| | `lists.state` | per ruleset: `{ texts: { <url>: sha256 }, frozen?: true, state: "bundled" \| "updated" \| "refused" \| "over-budget" \| "error", reason?, at, counts? }`. In `RECONCILE_KEYS`. The update job writes `texts` when a file of the ruleset changed; the compile job writes the rest. |
+| | `lists.state` | per ruleset: `{ build, texts?: { <url>: sha256 }, frozen?: true }`: which downloaded texts to compile, checked against which build. In `RECONCILE_KEYS`. Written by the update job (and `frozen` by the dashboard). |
+| | `lists.status` | per ruleset, derived by the compile job: `{ state: "bundled" \| "updated" \| "refused" \| "over-budget" \| "error" \| "frozen", reason?, at, newest?, counts?, scriptlets? }`. Not in `RECONCILE_KEYS`. |
+| | `lists.checked` | time of the last check |
 | IndexedDB `hormuz` | `listText`, `listUnits` (`bundled:<id>`) | as above |
 
 `counts`: rules added and disabled, regex and unsafe among the added, hiding filters added and removed, scriptlet set replaced or not, the age of the newest text.

@@ -23,6 +23,9 @@ import {
 } from './desired.ts';
 import { READY_KEY } from '../shared/runtimeCosmetic.ts';
 import { refillRuntimeCosmetic } from './runtimeData.ts';
+import { applyBundledRules, applyListAlarm, applyUpdatedScriptlets, listFetchRules } from './lists/apply.ts';
+import { loadCatalog } from './lists/catalog.ts';
+import { ensureBundledUnits } from './lists/compile.ts';
 import { applyContextMenu } from './tools.ts';
 import { ensureUserUnit, recordUserFiltersError, type UserUnit } from './userfilters.ts';
 
@@ -66,6 +69,7 @@ async function runOnce(reason: string): Promise<ReconcilerStatus> {
   let error: string | undefined;
   let contentScripts = 0;
   let userUnit: UserUnit | undefined;
+  let bundledHash: string | null = null;
 
   try {
     // Full Blockade first: a failure in a later step must not leave the
@@ -111,15 +115,27 @@ async function runOnce(reason: string): Promise<ReconcilerStatus> {
       throw new Error(`user filters: ${msg}`);
     }
     await replaceOwner(DYNAMIC.USER_FILTERS, userUnit.dnr);
-    const refill = await refillRuntimeCosmetic({ user: userUnit.cs });
-    if (refill.overBudget) throw new Error('user filters: cosmetic data over budget');
 
-    // Content scripts (cosmetic filtering, scriptlets) for the rulesets
-    // that are actually enabled.
+    // Updates of the bundled lists (section 21), for the rulesets that are
+    // actually enabled.
     const enabledNow = await dnr().getEnabledRulesets();
-    const scripts = desiredContentScripts(contentIndex, enabledNow, sites);
+    const catalog = await loadCatalog();
+    await replaceOwner(SYSTEM_RULES.LIST_FETCH, listFetchRules(catalog, chrome.runtime.id));
+    const bundled = await ensureBundledUnits(catalog, enabledNow, !!chrome.userScripts);
+    bundledHash = hashOf([...bundled].map(([id, u]) => [id, u.hash]));
+    await applyBundledRules(bundled, replaceOwner);
+
+    const refill = await refillRuntimeCosmetic({ user: userUnit.cs, bundled: Object.fromEntries([...bundled].map(([id, u]) => [id, u.cs])) });
+    if (refill.overBudget) throw new Error('runtime cosmetic data over budget');
+
+    // Content scripts (cosmetic filtering, scriptlets), with updated
+    // scriptlet sets as user scripts where "Allow User Scripts" is on.
+    const omit = await applyUpdatedScriptlets(bundled, sites);
+    const scripts = desiredContentScripts(contentIndex, enabledNow, sites, omit);
     await replaceContentScripts(scripts);
     contentScripts = scripts.length;
+
+    await applyListAlarm(settings, catalog, enabledNow);
   } catch (err) {
     error = String((err as Error)?.message ?? err);
   }
@@ -134,7 +150,7 @@ async function runOnce(reason: string): Promise<ReconcilerStatus> {
     dynamicRules: (await dnr().getDynamicRules().catch(() => [])).length,
     contentScripts,
     // The setting, not the rules: they carry the extension id, which differs per install.
-    desiredHash: hashOf({ wanted, siteRules, blockade: settings.blockade === true, user: userUnit?.hash ?? null }),
+    desiredHash: hashOf({ wanted, siteRules, blockade: settings.blockade === true, user: userUnit?.hash ?? null, bundled: bundledHash }),
   };
   await setStatus(status);
   return status;

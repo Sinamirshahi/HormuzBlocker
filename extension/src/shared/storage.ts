@@ -75,6 +75,45 @@ export interface UserFiltersUndo {
   at: number;
 }
 
+/** Download metadata of one list file (section 21.5). */
+export interface FetchMeta {
+  etag?: string;
+  lastModified?: string;
+  sha256: string;
+  bytes: number;
+  /** Last time the server sent the file (200). */
+  fetchedAt: number;
+  /** Last time it was asked for, whatever the answer. */
+  checkedAt: number;
+  /** How long until it is due again, from its `! Expires:` (clamped). */
+  interval: number;
+  failures: number;
+  error?: string;
+}
+
+/** Per bundled ruleset: which downloaded texts to use, and whether the user froze it (section 21.5). */
+export interface ListsStateEntry {
+  /** The build these texts were checked against. */
+  build: string;
+  /** URL -> SHA-256 of the text to use; absent: the bundled version. */
+  texts?: Record<string, string>;
+  /** "Use the bundled version": no delta, no updates. */
+  frozen?: boolean;
+}
+
+export type UpdateState = 'bundled' | 'updated' | 'refused' | 'over-budget' | 'error' | 'frozen';
+
+/** What the compile job made of a ruleset's update (derived; section 21.6). */
+export interface RulesetUpdateStatus {
+  state: UpdateState;
+  reason?: string;
+  at: number;
+  /** Newest download time among the ruleset's files. */
+  newest?: number;
+  counts?: { added: number; disabled: number; regex: number; unsafe: number; hideAdded: number; hideRemoved: number };
+  scriptlets?: 'unchanged' | 'updated' | 'needs-user-scripts';
+}
+
 export interface ReconcilerStatus {
   at: number;
   reason: string;
@@ -98,10 +137,14 @@ export const KEYS = {
   userFilters: 'userFilters',
   userFiltersStatus: 'userFilters.status',
   userFiltersUndo: 'tmp.userFilters.undo',
+  listsFetch: 'lists.fetch',
+  listsState: 'lists.state',
+  listsStatus: 'lists.status',
+  listsChecked: 'lists.checked',
 } as const;
 
 /** Keys whose change means the browser state must be reconciled. */
-export const RECONCILE_KEYS: readonly string[] = [KEYS.settings, KEYS.sites, KEYS.userFilters];
+export const RECONCILE_KEYS: readonly string[] = [KEYS.settings, KEYS.sites, KEYS.userFilters, KEYS.listsState];
 
 /**
  * State that ends with the browser session lives in storage.local under this
@@ -166,6 +209,30 @@ export async function getUserFiltersStatus(): Promise<UserFiltersStatus | undefi
 
 export async function getUserFiltersUndo(): Promise<UserFiltersUndo | undefined> {
   return (await local().get(KEYS.userFiltersUndo))[KEYS.userFiltersUndo] as UserFiltersUndo | undefined;
+}
+
+export async function getListsState(): Promise<Record<string, ListsStateEntry>> {
+  return ((await local().get(KEYS.listsState))[KEYS.listsState] as Record<string, ListsStateEntry> | undefined) ?? {};
+}
+
+export async function getFetchMeta(): Promise<Record<string, FetchMeta>> {
+  return ((await local().get(KEYS.listsFetch))[KEYS.listsFetch] as Record<string, FetchMeta> | undefined) ?? {};
+}
+
+export async function getListsStatus(): Promise<Record<string, RulesetUpdateStatus>> {
+  return ((await local().get(KEYS.listsStatus))[KEYS.listsStatus] as Record<string, RulesetUpdateStatus> | undefined) ?? {};
+}
+
+/** Changes one ruleset's entry of `lists.state` under the configuration lock. */
+export function updateListsState(id: string, fn: (cur: ListsStateEntry | undefined) => ListsStateEntry | undefined): Promise<void> {
+  return withConfigLock(async () => {
+    const all = await getListsState();
+    const next = fn(all[id]);
+    if (JSON.stringify(next) === JSON.stringify(all[id])) return;
+    if (next === undefined) delete all[id];
+    else all[id] = next;
+    await local().set({ [KEYS.listsState]: all });
+  });
 }
 
 /** Removes every `tmp.` key. Called at browser start and on install or update (section 19.1). */

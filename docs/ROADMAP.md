@@ -239,6 +239,8 @@ Acceptance:
 
 ## M4u. List updates
 
+**Status: done, 2026-12-11.** Tests in `extension/test/e2e/m4u/` (10, stable over two repeats) and `extension/test/unit/` (`listDelta.test.ts`, `listSchedule.test.ts`). The [VERIFY] is settled: the worker compiles the full core in 1.06 s (VERIFIED.md). Live check against the real list servers with the production build (`node scripts/m4/check-list-update.mjs dist`): "Update now" downloaded 19 files (7.1 MB), compiled and applied them in 5.4 s; core had changed since the build (one rule), Peter Lowe's list had not; the next check was set 8 hours ahead (uBO's quick-fixes list). `npm run update-lists` rebuilds with fresh lists.
+
 Scope: DESIGN.md section 21 and the `d` records of 19.3.
 - `sw/lists/update.ts` (fetcher, schedule, checks), `sw/lists/compile.ts` (compile job and deltas), the reconciler steps (`hz-lists` alarm, `LIST_FETCH` rule, update ranges, disabled static rules, `d` records, the `userScripts` path for an updated scriptlet set).
 - The build packages `content/source/<id>.json.gz`, and `rulesets/index.json` carries the URLs, the build options and the build id.

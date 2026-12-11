@@ -24,6 +24,13 @@ export const FIREWALL_MAX = 2999;
  */
 export const BLOCKADE = 4000;
 
+/**
+ * The extension's own list downloads (section 21.2): above every filter and
+ * the firewall, so no rule stops the lists from updating. Its condition (the
+ * extension as initiator) keeps it away from web pages.
+ */
+export const LIST_FETCH = 4500;
+
 /** A site with blocking switched off ("trusted site"). */
 export const TRUSTED_SITE = 5000;
 

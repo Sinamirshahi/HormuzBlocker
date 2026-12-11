@@ -3,10 +3,11 @@ import { useCallback, useEffect, useState } from 'preact/hooks';
 import { checkStaticBudget, STATIC_REGEX_LIMIT } from '../../shared/budgets.ts';
 import { normalizeSiteKey } from '../../shared/hostname.ts';
 import { loadRulesetIndex, manifestRulesets, rulesetCost, type RulesetIndex } from '../../shared/rulesets.ts';
-import { getSettings, getSites, getStatus, setSite, updateSettings, type ReconcilerStatus, type Sites } from '../../shared/storage.ts';
+import { getListsStatus, getSettings, getSites, getStatus, setSite, updateSettings, type ReconcilerStatus, type Sites } from '../../shared/storage.ts';
 import { desiredRulesets } from '../../sw/desired.ts';
 import { num, t } from '../i18n.ts';
 import { MyFilters } from './filters.tsx';
+import { ListUpdates, needsAttention } from './updates.tsx';
 
 type Tab = 'lists' | 'filters' | 'sites' | 'about';
 
@@ -53,6 +54,7 @@ function Lists({ index, status, version }: { index: RulesetIndex; status: Reconc
 
   return (
     <section>
+      <ListUpdates index={index} version={version} />
       <p class="muted">{t('listsIntro')}</p>
       <div class="budget" data-testid="budget">
         <span>{t('budgetRules', num(used), num(available))}</span>
@@ -220,7 +222,11 @@ function Dashboard() {
   const [tab, setTab] = useState<Tab>(['lists', 'filters', 'sites', 'about'].includes(initial) ? initial : 'lists');
   const [index, setIndex] = useState<RulesetIndex>({ rulesets: [] });
   const [status, setStatus] = useState<ReconcilerStatus | undefined>();
+  const [attention, setAttention] = useState(false);
   const version = useStorageVersion();
+  useEffect(() => {
+    void (async () => setAttention(needsAttention(await getListsStatus(), (await getSettings()).listUpdates !== 'manual')))();
+  }, [version]);
 
   useEffect(() => void loadRulesetIndex().then(setIndex), []);
   useEffect(() => void getStatus().then(setStatus), [version]);
@@ -229,7 +235,7 @@ function Dashboard() {
   }, [tab]);
 
   const tabs: [Tab, string][] = [
-    ['lists', t('tabLists')],
+    ['lists', attention ? `${t('tabLists')} •` : t('tabLists')],
     ['filters', t('tabFilters')],
     ['sites', t('tabSites')],
     ['about', t('tabAbout')],

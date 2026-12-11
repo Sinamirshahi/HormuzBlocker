@@ -195,7 +195,11 @@ type ContentScript = chrome.scripting.RegisteredContentScript;
  * - hz-cosmetic-<ruleset>-<n>: one per hostname bucket.
  * All at document_start in every frame, excluding trusted sites.
  */
-export function desiredContentScripts(index: ContentIndex, enabled: string[], sites: Sites): ContentScript[] {
+/**
+ * `omitScriptlets`: rulesets whose packaged scriptlet files are left out,
+ * because an updated set runs as user scripts instead (section 21.4).
+ */
+export function desiredContentScripts(index: ContentIndex, enabled: string[], sites: Sites, omitScriptlets: ReadonlySet<string> = new Set()): ContentScript[] {
   const exclude = trustedSiteExcludes(sites);
   const common = {
     runAt: 'document_start' as chrome.extensionTypes.RunAt,
@@ -207,7 +211,7 @@ export function desiredContentScripts(index: ContentIndex, enabled: string[], si
   for (const world of ['MAIN', 'ISOLATED'] as World[]) {
     const frame = index.scriptlets.worlds[world];
     if (!frame) continue;
-    const files = enabled.map((id) => index.scriptlets.rulesets[id]?.[world]).filter((f): f is NonNullable<typeof f> => !!f);
+    const files = enabled.filter((id) => !omitScriptlets.has(id)).map((id) => index.scriptlets.rulesets[id]?.[world]).filter((f): f is NonNullable<typeof f> => !!f);
     if (files.length === 0) continue;
     const matches = files.some((f) => f.all) ? ['<all_urls>'] : hostsToMatches(files.flatMap((f) => f.hosts));
     out.push({

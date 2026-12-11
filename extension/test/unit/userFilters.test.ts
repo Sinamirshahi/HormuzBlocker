@@ -87,6 +87,7 @@ describe('runtime cosmetic data', () => {
       generic: [],
       except: new Set(),
       off: new Set(['all']),
+      deltas: new Map(),
     });
   });
 });

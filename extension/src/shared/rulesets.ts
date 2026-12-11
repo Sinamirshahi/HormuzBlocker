@@ -1,6 +1,15 @@
 // The packaged static rulesets: what the manifest declares and what
 // rulesets/index.json says about each (counts, lists, licences).
 
+export interface RulesetFileInfo {
+  url: string;
+  sha256: string | null;
+  bytes: number | null;
+  fetchedAt: string | null;
+  /** The list file whose `!#include` named this one. */
+  includedBy?: string;
+}
+
 export interface RulesetListInfo {
   id: string;
   title: string;
@@ -8,6 +17,18 @@ export interface RulesetListInfo {
   licence?: string;
   attribution?: string;
   fetchedAt?: string | null;
+  /** The list's own URLs (its parts), in order. */
+  urls?: string[];
+  /** Every file the list was assembled from at build time, includes too. */
+  files?: RulesetFileInfo[];
+}
+
+/** The compile options of a bundled ruleset, so an update compiles the same way (section 21.3). */
+export interface RulesetOptions {
+  maxRules: number | null;
+  maxRegex: number | null;
+  trusted: boolean;
+  merge: boolean;
 }
 
 export interface RulesetInfo {
@@ -26,6 +47,7 @@ export interface RulesetInfo {
   /** Generic cosmetic filters (not applied yet). */
   genericCosmeticFilters?: number;
   scriptletFilters?: number;
+  options?: RulesetOptions;
   lists?: RulesetListInfo[];
 }
 

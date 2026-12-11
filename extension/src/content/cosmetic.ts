@@ -62,25 +62,43 @@ if (!state.run) {
   /** Rules a page tool added in this page (section 19.3). */
   const added: Entry[] = [];
 
-  /** Packaged entries per ruleset, after exceptions and the lists' cosmetic switches. */
+  /**
+   * Packaged entries per ruleset, with the ruleset's update applied (section
+   * 21.4), after exceptions and the lists' cosmetic switches. Per key, an
+   * exception wins over a filter, as in the packaged buckets.
+   */
   const packaged = (): Entry[] => {
     const byRuleset = new Map<string, Bucket[]>();
     for (const b of buckets) byRuleset.set(b.r, [...(byRuleset.get(b.r) ?? []), b]);
     const out: Entry[] = [];
-    for (const list of byRuleset.values()) {
-      const off = list.flatMap((b) => [...(b.off?.elemhide ?? []), ...(b.off?.specifichide ?? [])]);
-      if (off.some((h) => isSameOrSub(hn, h))) continue;
+    for (const r of new Set([...byRuleset.keys(), ...(runtime?.deltas.keys() ?? [])])) {
+      const list = byRuleset.get(r) ?? [];
+      const deltas = runtime?.deltas.get(r);
+      const removedOff = new Set(keys.filter((k) => deltas?.get(k)?.roff.length));
+      const off = list.flatMap((b) => [...(b.off?.elemhide ?? []), ...(b.off?.specifichide ?? [])]).filter((h) => !removedOff.has(h));
+      if (off.some((h) => isSameOrSub(hn, h)) || keys.some((k) => deltas?.get(k)?.off.length)) continue;
       const chosen = new Map<string, Entry>();
       const excepted = new Set<string>();
-      for (const b of list) {
-        for (const key of keys) {
+      for (const key of keys) {
+        const state = new Map<string, { e: Entry; sign: 1 | -1 }>();
+        for (const b of list) {
           for (const ref of b.h[key] ?? []) {
             const e = b.s[Math.abs(ref) - 1];
             if (e === undefined) continue;
             const id = JSON.stringify(e);
-            if (ref > 0) chosen.set(id, e);
-            else excepted.add(id);
+            if (ref < 0 || !state.has(id)) state.set(id, { e, sign: ref > 0 ? 1 : -1 });
           }
+        }
+        const d = deltas?.get(key);
+        if (d) {
+          for (const e of d.rs) if (state.get(JSON.stringify(e))?.sign === 1) state.delete(JSON.stringify(e));
+          for (const e of d.rx) if (state.get(JSON.stringify(e))?.sign === -1) state.delete(JSON.stringify(e));
+          for (const e of d.s) state.set(JSON.stringify(e), { e, sign: 1 });
+          for (const e of d.x) state.set(JSON.stringify(e), { e, sign: -1 });
+        }
+        for (const [id, { e, sign }] of state) {
+          if (sign > 0) chosen.set(id, e);
+          else excepted.add(id);
         }
       }
       for (const [id, e] of chosen) if (!excepted.has(id)) out.push(e);

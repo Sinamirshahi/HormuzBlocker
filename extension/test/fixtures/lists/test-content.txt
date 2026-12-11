@@ -45,3 +45,5 @@ cdn.test#@#+js()
 ||ads.test^*/hzt/noop-me.js$script,redirect=noopjs
 ! For M4: a bundled $important block that a user exception must still override (D11)
 ||important.test^$important
+! For M4u: a bundled filter that blocks the list host, which list downloads must get past (DESIGN.md 21.2)
+||lists.test^
