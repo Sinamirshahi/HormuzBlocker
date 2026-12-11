@@ -12,16 +12,16 @@
     "message": "Blocking is off for $1"
   },
   "popupTurnOff": {
-    "message": "Turn off on this site"
+    "message": "Turn off here"
   },
   "popupTurnOn": {
-    "message": "Turn on on this site"
+    "message": "Turn on here"
   },
   "popupReload": {
     "message": "Reload page to apply"
   },
   "popupBlockedCount": {
-    "message": "Requests blocked on this page: $1"
+    "message": "Blocked on this page: $1"
   },
   "popupDashboard": {
     "message": "Dashboard"
@@ -618,7 +618,7 @@
     "message": "Firewall"
   },
   "fwAdvanced": {
-    "message": "Firewall…"
+    "message": "Firewall"
   },
   "fwGlobal": {
     "message": "All sites"
@@ -1220,10 +1220,10 @@
     "message": "Backup"
   },
   "popupPauseTab": {
-    "message": "Pause on this tab"
+    "message": "Pause this tab"
   },
   "popupResumeTab": {
-    "message": "Resume on this tab"
+    "message": "Resume this tab"
   },
   "popupPauseHelp": {
     "message": "Nothing is blocked or hidden in this tab until you resume or close it. Scriptlets stay until the site's scriptlet switch is off."
@@ -1447,5 +1447,53 @@
   },
   "managedLists": {
     "message": "Your administrator chose the filter lists; they cannot be changed here."
+  },
+  "popupNav": {
+    "message": "HormuzBlocker windows"
+  },
+  "popupToolsTitle": {
+    "message": "Page tools"
+  },
+  "popupPausedNote": {
+    "message": "Paused in this tab: nothing is blocked or hidden here."
+  },
+  "tipWhatIsThis": {
+    "message": "What is this?"
+  },
+  "tipLogger": {
+    "message": "Logger: every request of this tab, what happened to it, and the filter or rule responsible."
+  },
+  "tipDashboard": {
+    "message": "Dashboard: filter lists, your filters, sites, privacy, profiles, tools and backup."
+  },
+  "tipCount": {
+    "message": "Counted by the browser since this page loaded."
+  },
+  "tipTurnOff": {
+    "message": "Trust this site: nothing is blocked or hidden here, in any tab, until you turn it back on."
+  },
+  "tipTurnOn": {
+    "message": "Block ads and trackers on this site again."
+  },
+  "tipMode": {
+    "message": "How much is filtered on this site. Off: nothing. Basic: ads and trackers are blocked. Standard: also leftover ad boxes are hidden and site fixes run. Complete: also hiding rules meant for every site; the most thorough, and the one most likely to hide something you wanted."
+  },
+  "tipPicker": {
+    "message": "Point at something on the page and hide it on this site for good. It becomes one of your rules, which you can undo."
+  },
+  "tipZapper": {
+    "message": "Click elements to remove them from the page until it reloads. Nothing is saved."
+  },
+  "tipReveal": {
+    "message": "Outline everything the filters hide on this page, and see which filter hid it."
+  },
+  "tipBlockade": {
+    "message": "Text-only browsing on every site: images, video, fonts and scripts are not loaded. Saves data and stops most tracking scripts. Sites where blocking is off load normally."
+  },
+  "tipSiteRules": {
+    "message": "The filters you made for this site, with Block element or in My filters. Switch them off or delete them here."
+  },
+  "tipFirewall": {
+    "message": "For advanced users: block or allow kinds of requests (scripts, frames, images) and the hosts this page contacts, for all sites or just this one. Changes are temporary until you save them."
   }
 }

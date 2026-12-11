@@ -116,3 +116,102 @@ input[type='text'] {
   height: 100%;
   background: var(--accent);
 }
+
+/* Tooltips (ui/components/tip.tsx): shown on hover and keyboard focus, after a short pause. */
+:root {
+  --tip-bg: #1f2430;
+  --tip-fg: #f3f5f8;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --tip-bg: #eef1f6;
+    --tip-fg: #161a21;
+  }
+}
+
+.tip-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.tip-wrap.tip-block {
+  display: flex;
+}
+
+.tip-wrap.tip-block > :first-child {
+  flex: 1;
+}
+
+.tip {
+  position: absolute;
+  z-index: 20;
+  width: max-content;
+  max-width: 230px;
+  padding: 7px 10px;
+  border-radius: 7px;
+  background: var(--tip-bg);
+  color: var(--tip-fg);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
+  text-align: left;
+  white-space: normal;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 0.12s ease,
+    visibility 0s linear 0.12s;
+}
+
+.tip-wrap:hover > .tip,
+.tip-wrap:has(:focus-visible) > .tip {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 0.15s ease 0.45s,
+    visibility 0s linear 0.45s;
+}
+
+.tip-below > .tip {
+  top: calc(100% + 6px);
+}
+
+.tip-above > .tip {
+  bottom: calc(100% + 6px);
+}
+
+.tip-center > .tip {
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.tip-start > .tip {
+  left: 0;
+}
+
+.tip-end > .tip {
+  right: 0;
+}
+
+.help-dot {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  text-align: center;
+  flex: none;
+}
+
+.help-dot:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}

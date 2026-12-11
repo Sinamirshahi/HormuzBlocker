@@ -1,51 +1,272 @@
+/* The popup (DESIGN.md section 14): cards on a soft background. */
+
 body {
-  width: 300px;
+  width: 330px;
+  background: var(--panel);
 }
 
 main {
-  padding: 14px 16px 16px;
+  padding: 10px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
+/* Header: name on the left, icon buttons on the right. */
 header {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
-  margin-bottom: 12px;
+  align-items: center;
+  padding: 2px 2px 0;
 }
 
-.site {
+header h1.brand {
+  margin: 0;
+  font-size: 17px;
+  gap: 8px;
+}
+
+nav.icons {
+  display: flex;
+  gap: 2px;
+}
+
+.icon-button {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+}
+
+.icon-button:hover {
+  background: var(--line);
+  color: var(--fg);
+}
+
+/* Cards */
+.card {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.section-head h2 {
+  margin: 0;
+  font-size: 11px;
   font-weight: 600;
-  word-break: break-all;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
 }
 
+.section-head label {
+  font-weight: 600;
+}
+
+.help {
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.small {
+  font-size: 12px;
+  margin: 6px 0 0;
+}
+
+/* Buttons */
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 8px;
+  transition:
+    background 0.12s,
+    border-color 0.12s;
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+button.secondary:hover:not(:disabled) {
+  border-color: var(--muted);
+}
+
+button.primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+button.link {
+  border: none;
+  background: transparent;
+  color: var(--accent);
+  padding: 2px 4px;
+}
+
+button.link:hover {
+  text-decoration: underline;
+}
+
+/* Site card */
 .state {
-  margin: 4px 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
   font-weight: 600;
+  word-break: break-word;
+}
+
+.state::before {
+  content: '';
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 22%, transparent);
 }
 
 .state.on {
   color: var(--on);
 }
 
-.state.off {
+.state.off,
+.state.paused {
+  color: var(--off);
+}
+
+.count {
+  display: block;
+  margin: 4px 0 0 17px;
+  font-size: 12px;
+}
+
+.paused-note {
+  margin: 6px 0 0;
+  font-size: 12px;
   color: var(--off);
 }
 
 .actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.actions button {
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 8px;
+  font-size: 13px;
+  line-height: 1.2;
+}
+
+/* Mode slider */
+.mode input[type='range'] {
+  width: 100%;
+  margin: 4px 0 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.mode .ticks {
   display: flex;
-  flex-direction: column;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.mode .ticks .current {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* Page tools: three tiles */
+.tools {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
   gap: 8px;
 }
 
-.count {
-  margin-top: 12px;
+.tile {
+  width: 100%;
+  flex-direction: column;
+  gap: 4px;
+  padding: 9px 4px 8px;
+  font-size: 12px;
+  line-height: 1.2;
+  background: var(--panel);
 }
 
-.blockade {
-  margin-top: 14px;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
+.tile .icon {
+  color: var(--accent);
+}
+
+.tile:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+/* Full Blockade: a switch */
+.switch-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  font-weight: 400 !important;
+}
+
+input.switch {
+  appearance: none;
+  flex: none;
+  position: relative;
+  width: 34px;
+  height: 20px;
+  margin: 0;
+  border-radius: 10px;
+  background: var(--line);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+input.switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  transition: transform 0.15s;
+}
+
+input.switch:checked {
+  background: var(--blockade);
+}
+
+input.switch:checked::after {
+  transform: translateX(14px);
 }
 
 .blockade.on {
@@ -53,46 +274,60 @@ header {
   background: var(--blockade-bg);
 }
 
-.blockade label {
-  display: flex;
-  gap: 8px;
-  align-items: flex-start;
-  cursor: pointer;
-}
-
-.blockade input[type='checkbox'] {
-  margin-top: 3px;
-  width: 16px;
-  height: 16px;
-  accent-color: var(--blockade);
-}
-
 .blockade.on strong {
   color: var(--blockade);
 }
 
 .blockade .help {
-  margin: 6px 0 0 24px;
+  margin-left: 44px;
 }
 
-button.reload {
-  width: 100%;
-  margin-top: 10px;
+/* Your rules and the firewall: disclosure rows */
+.more {
+  padding: 4px 12px;
+}
+
+.disclosure-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 0;
+}
+
+.disclosure-row + .disclosure-row,
+.site-rules + .disclosure-row {
+  border-top: 1px solid var(--line);
+}
+
+button.disclosure {
+  flex: 1;
+  justify-content: flex-start;
+  padding: 2px 0;
+  border: none;
+  background: transparent;
+  color: var(--fg);
+  font-weight: 500;
+}
+
+button.disclosure::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  margin-left: auto;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(-45deg);
+  transition: transform 0.15s;
+}
+
+button.disclosure[aria-expanded='true']::after {
+  transform: rotate(45deg);
 }
 
 /* The user's own rules for this site (DESIGN.md section 19.10) */
-.site-rules {
-  margin-top: 12px;
-}
-
-.site-rules .row {
-  display: flex;
-  justify-content: space-between;
-}
-
 .site-rules ul {
   list-style: none;
-  margin: 6px 0 0;
+  margin: 0 0 6px;
   padding: 0;
 }
 
@@ -102,6 +337,7 @@ button.reload {
   align-items: center;
   gap: 6px;
   padding: 3px 0;
+  font-size: 12px;
 }
 
 .site-rules li label {
@@ -122,37 +358,16 @@ button.reload {
   opacity: 0.6;
 }
 
-/* Page tools (DESIGN.md section 19.10) */
-.tools {
-  display: flex;
-  gap: 8px;
-  margin-top: 12px;
-}
-
-.tools button {
-  flex: 1;
-}
-
-/* Mode slider (DESIGN.md section 8) */
-.mode {
-  margin-top: 12px;
-}
-
-.mode input[type='range'] {
-  width: 100%;
-}
-
-.mode .ticks {
-  display: flex;
-  justify-content: space-between;
-}
-
 /* Firewall matrix (DESIGN.md sections 7 and 14) */
+.firewall {
+  padding-bottom: 8px;
+}
+
 .firewall table {
   width: 100%;
-  border-collapse: collapse;
-  margin-top: 6px;
-  font-size: 0.9em;
+  border-collapse: separate;
+  border-spacing: 3px;
+  font-size: 12px;
 }
 
 .firewall th {
@@ -160,8 +375,13 @@ button.reload {
   font-weight: normal;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 140px;
+  max-width: 150px;
   white-space: nowrap;
+}
+
+.firewall thead th {
+  color: var(--muted);
+  font-size: 11px;
 }
 
 .firewall tr.host th {
@@ -170,23 +390,27 @@ button.reload {
 
 .firewall .cell {
   width: 100%;
-  min-height: 20px;
+  min-height: 22px;
   padding: 1px 4px;
   border: 1px solid var(--line);
+  border-radius: 5px;
   background: transparent;
   color: inherit;
+  font-size: 11px;
 }
 
 .firewall .cell.block {
-  background: rgba(217, 45, 32, 0.25);
+  background: rgba(217, 45, 32, 0.22);
+  border-color: rgba(217, 45, 32, 0.4);
 }
 
 .firewall .cell.allow {
-  background: rgba(3, 152, 85, 0.25);
+  background: rgba(3, 152, 85, 0.22);
+  border-color: rgba(3, 152, 85, 0.4);
 }
 
 .firewall .cell.noop {
-  background: rgba(127, 127, 127, 0.2);
+  background: rgba(127, 127, 127, 0.18);
 }
 
 .firewall .buttons {
@@ -194,4 +418,27 @@ button.reload {
   gap: 6px;
   margin-top: 6px;
   flex-wrap: wrap;
+}
+
+.firewall .buttons button {
+  font-size: 12px;
+  padding: 5px 10px;
+}
+
+/* "Reload page to apply": stays in view at the bottom. */
+.reload-bar {
+  position: sticky;
+  bottom: 0;
+  margin: 0 -12px -12px;
+  padding: 10px 12px 12px;
+  background: linear-gradient(to bottom, transparent, var(--panel) 30%);
+}
+
+.reload-bar button {
+  width: 100%;
+  min-height: 36px;
+}
+
+.error {
+  margin: 0;
 }

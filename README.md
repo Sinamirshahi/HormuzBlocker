@@ -15,14 +15,14 @@ A Manifest V3 ad and tracker blocker for Chromium-based browsers (Chrome, Edge, 
 - **List updates:** the bundled lists update in the browser, on each list's own schedule (every 8 hours for uBlock's quick fixes, every few days for the rest), or at once with "Update now" in the dashboard's Lists tab. An update is applied as changes on top of the lists built into the extension; "Use the bundled version" takes it back. Updated scriptlets (most YouTube fixes) need "Allow User Scripts" switched on for the extension.
 - **Subscribed lists:** add any filter list by its address in the Lists tab. It updates like the bundled lists; the planner shows how the browser's rule budget is shared, and the order of your lists decides which one is cut when it runs out. Lists are untrusted unless you tick "Trust this list".
 - **Scriptlets in your own filters and subscribed lists** (`##+js(…)`, and exceptions to a list's scriptlets) need "Allow User Scripts" switched on for HormuzBlocker on the browser's extensions page.
-- **Firewall:** uBlock Origin's dynamic filtering. In the popup ("Firewall…"), block or allow types of requests and the hosts a page contacted, for all sites or this one; changes are temporary until you save them, and "Allow this site for 15 minutes" ends by itself. The dashboard's Firewall tab edits the rules as text and imports uBO's "My rules".
+- **Firewall:** uBlock Origin's dynamic filtering. In the popup ("Firewall"), block or allow types of requests and the hosts a page contacted, for all sites or this one; changes are temporary until you save them, and "Allow this site for 15 minutes" ends by itself. The dashboard's Firewall tab edits the rules as text and imports uBO's "My rules".
 - **Logger:** the popup's "Logger" shows every request of your tabs, what happened to it, and the filter, list and line or the rule responsible, labelled by how sure that answer is: "exact" (the browser named the rule; unpacked builds), "exact rule" (the browser's matched rules paired by time), or "predicted" (the filter text, checked by adblock-rust; shown next to an exact answer when the two disagree). Rows offer an exception, a block, or the URL tester.
 - **Breakage Doctor:** something on a page does not work? The popup's "Doctor" reloads the page a few times, asks each time whether it works, and finds the filter or rule behind it (seven reloads for 30 suspects). It then offers the exception for that site, and a report for the list's maintainers.
 - **Tools tab:** the URL tester (what would happen to one request, and which rule decides), the traffic journal (the last 5,000 requests, kept on this computer, off by default), and "Try this list", which checks a list against the journal before you use it.
 - **Show hidden:** the popup's "Show hidden" outlines everything the filters hide on the page and names each filter and its list; "Keep showing on this site" makes an exception, and your own rules can be deleted from there.
 - **Your own filters:** the dashboard's My filters tab takes filters in uBlock Origin's syntax (a uBO "My filters" export imports as it is) and shows for every line whether it is used and why not. The popup lists your rules for the current site, with on/off, delete and undo. Your filters take precedence over every list.
 - **Privacy switches** (dashboard, Privacy tab): remove tracking parameters (utm_source, fbclid, gclid and others) from page addresses; send Global Privacy Control (the `Sec-GPC` header and `navigator.globalPrivacyControl`); block pings and security-policy reports.
-- **Pause on this tab** (popup): nothing is blocked or hidden in that tab until you resume it or close it.
+- **Pause this tab** (popup): nothing is blocked or hidden in that tab until you resume it or close it.
 - **Profiles and schedules** (Profiles tab): save the lists, the default mode, the privacy switches and your firewall rules for all sites as a profile ("Focus", "Relaxed"), switch between them, and let a schedule switch them on set days and times, also with no window of the extension open.
 - **Backup** (Backup tab): your whole configuration as one file, and import of it or of a uBlock Origin backup (its My filters, My rules and trusted sites). You see what would change before anything is written.
 - **For administrators:** lists, trusted sites and privacy switches can be set and locked by policy (`storage.managed`; schema in `extension/managed_schema.json`).
@@ -32,9 +32,13 @@ A Manifest V3 ad and tracker blocker for Chromium-based browsers (Chrome, Edge, 
 
 The extension is not in any web store, so each browser loads it as an unpacked folder.
 
-### From a release archive
+### From a release (the quickest way)
 
-`release/hormuzblocker-<version>.zip` (made with `npm run release`) holds the extension with the lists that may be passed on. Unzip it into a folder of its own, one folder per browser, and load that folder as in step 2 below.
+1. Download `hormuzblocker-<version>.zip` from the [Releases page](https://github.com/Sinamirshahi/HormuzBlocker/releases).
+2. Unzip it into a folder of its own (one folder per browser).
+3. Load that folder as in step 2 below ("Load it").
+
+A release holds the lists that may be passed on (not Peter Lowe's). It does not update itself: for a new version, unzip it over the same folder and click **Reload** on the extension's card. `npm run release` makes the archive from the source.
 
 ### 1. Build it
 
@@ -71,7 +75,7 @@ If you were already on YouTube, reload the tab once after installing.
 
 ## Use
 
-- **Popup:** shows whether blocking is on for the current site. **Turn off on this site** trusts the site and everything it loads, until you turn it back on. Reload the page to apply the change.
+- **Popup:** shows whether blocking is on for the current site. **Turn off here** trusts the site and everything it loads, until you turn it back on; **Pause this tab** does the same for one tab only. Reload the page to apply the change. Hover over a button, or over a **?**, for what it does. The icons at the top open the logger, the Breakage Doctor and the dashboard.
 - **Full Blockade** (popup checkbox): only the text and layout of pages are loaded, which saves data and stops most page scripts. It does not make you invisible: the page and its stylesheets are still fetched as usual, so the sites still see your visit. Pages that build their text with JavaScript stay empty; turn blocking off for such a site and it loads normally again, Full Blockade or not. Images and videos opened directly in a tab are blocked too; PDFs and downloads are not. A few sites deliver their pages through their own background script (a service worker); on those, some of the page's own scripts still run. Pages already open change when you reload them. While it is on, the toolbar badge is red and the dashboard shows a banner with **Turn off Full Blockade**.
 - **Dashboard** (popup → Dashboard, or the extension's Options):
   - **Lists:** list updates (automatic on or off, **Update now**, what each list's update changed, **Use the bundled version**), and enable or disable filter lists. The bars show how much of the browser's rule budget they use.

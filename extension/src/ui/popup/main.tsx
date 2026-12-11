@@ -8,6 +8,8 @@ import { FirewallMatrix } from './firewall.tsx';
 import { openLogger } from '../openLogger.ts';
 import { openDoctor } from '../openDoctor.ts';
 import { PAUSED_KEY } from '../../sw/pause.ts';
+import { HelpDot, Tip } from '../components/tip.tsx';
+import { IconEye, IconList, IconPause, IconPlay, IconPower, IconPulse, IconSliders, IconTarget, IconZap } from '../components/icons.tsx';
 import { entryForMode, MODES, modeOf, switchesFor, type Mode } from '../../shared/modes.ts';
 
 interface TabInfo {
@@ -139,44 +141,82 @@ function Popup() {
     else setToolError(r?.reason ?? '');
   };
 
+  const tool = (id: 'picker' | 'zapper' | 'reveal', testid: string, icon: preact.ComponentChildren, label: string, tip: string, align: 'start' | 'center' | 'end') => (
+    <Tip text={site ? tip : t('popupToolsUnavailable')} align={align} block>
+      <button type="button" class="tile" data-testid={testid} disabled={!site} aria-description={tip} onClick={() => void startTool(id)}>
+        {icon}
+        <span>{label}</span>
+      </button>
+    </Tip>
+  );
+
   return (
     <main>
       <header>
         <h1 class="brand">
-          <img src="../../icons/logo.svg" alt="" width="24" height="24" />
+          <img src="../../icons/logo.svg" alt="" width="26" height="26" />
           HormuzBlocker
         </h1>
-        <span>
-          <button type="button" class="link" data-testid="open-logger" onClick={() => void openLogger(tab?.id).then(() => window.close())}>
-            {t('popupLogger')}
-          </button>
-          {tab && site && (
-            <button type="button" class="link" data-testid="open-doctor" title={t('popupDoctorHelp')} onClick={() => void openDoctor(tab.id).then(() => window.close())}>
-              {t('popupDoctor')}
+        <nav class="icons" aria-label={t('popupNav')}>
+          <Tip text={t('tipLogger')} align="end">
+            <button type="button" class="icon-button" data-testid="open-logger" aria-label={t('popupLogger')} aria-description={t('tipLogger')} onClick={() => void openLogger(tab?.id).then(() => window.close())}>
+              <IconList />
             </button>
+          </Tip>
+          {tab && site && (
+            <Tip text={t('popupDoctorHelp')} align="end">
+              <button type="button" class="icon-button" data-testid="open-doctor" aria-label={t('popupDoctor')} aria-description={t('popupDoctorHelp')} onClick={() => void openDoctor(tab.id).then(() => window.close())}>
+                <IconPulse />
+              </button>
+            </Tip>
           )}
-          <button type="button" class="link" onClick={() => chrome.runtime.openOptionsPage()}>
-            {t('popupDashboard')}
-          </button>
-        </span>
+          <Tip text={t('tipDashboard')} align="end">
+            <button type="button" class="icon-button" data-testid="open-dashboard" aria-label={t('popupDashboard')} aria-description={t('tipDashboard')} onClick={() => chrome.runtime.openOptionsPage()}>
+              <IconSliders />
+            </button>
+          </Tip>
+        </nav>
       </header>
+
       {!site ? (
-        <p class="muted">{t('popupNoPage')}</p>
+        <section class="card">
+          <p class="muted">{t('popupNoPage')}</p>
+        </section>
       ) : (
         <>
-          <p class={`state ${on ? 'on' : 'off'}`} data-testid="state">
-            {on ? t('popupBlockingOn', site) : t('popupBlockingOff', site)}
-          </p>
-          <div class="actions">
-            <button type="button" class="primary" data-testid="toggle" disabled={applying} onClick={() => void toggle()}>
-              {on ? t('popupTurnOff') : t('popupTurnOn')}
-            </button>
-            <button type="button" data-testid="pause-tab" aria-pressed={paused} title={t('popupPauseHelp')} disabled={applying} onClick={() => void togglePause()}>
-              {paused ? t('popupResumeTab') : t('popupPauseTab')}
-            </button>
-          </div>
-          <div class="mode">
-            <label for="mode">{t('popupMode', mode ? t(`mode_${mode}`) : t('modeCustom'))}</label>
+          <section class="card site-card">
+            <p class={`state ${on ? 'on' : 'off'}${paused ? ' paused' : ''}`} data-testid="state">
+              {on ? t('popupBlockingOn', site) : t('popupBlockingOff', site)}
+            </p>
+            {count !== undefined && (
+              <Tip text={t('tipCount')} align="start">
+                <span class="count muted" aria-description={t('tipCount')}>
+                  {t('popupBlockedCount', num(count))}
+                </span>
+              </Tip>
+            )}
+            {paused && <p class="paused-note">{t('popupPausedNote')}</p>}
+            <div class="actions">
+              <Tip text={on ? t('tipTurnOff') : t('tipTurnOn')} align="start" block>
+                <button type="button" class={on ? 'secondary' : 'primary'} data-testid="toggle" disabled={applying} aria-description={on ? t('tipTurnOff') : t('tipTurnOn')} onClick={() => void toggle()}>
+                  <IconPower />
+                  <span>{on ? t('popupTurnOff') : t('popupTurnOn')}</span>
+                </button>
+              </Tip>
+              <Tip text={t('popupPauseHelp')} align="end" block>
+                <button type="button" class="secondary" data-testid="pause-tab" aria-pressed={paused} aria-description={t('popupPauseHelp')} disabled={applying} onClick={() => void togglePause()}>
+                  {paused ? <IconPlay /> : <IconPause />}
+                  <span>{paused ? t('popupResumeTab') : t('popupPauseTab')}</span>
+                </button>
+              </Tip>
+            </div>
+          </section>
+
+          <section class="card mode">
+            <div class="section-head">
+              <label for="mode">{t('popupMode', mode ? t(`mode_${mode}`) : t('modeCustom'))}</label>
+              <HelpDot text={t('tipMode')} label={t('tipWhatIsThis')} />
+            </div>
             <input
               id="mode"
               type="range"
@@ -188,66 +228,82 @@ function Popup() {
               value={String(MODES.indexOf(mode ?? 'standard'))}
               onChange={(e) => void chooseMode(MODES[Number((e.target as HTMLInputElement).value)]!)}
             />
-            <div class="ticks muted">
+            <div class="ticks">
               {MODES.map((m) => (
-                <span key={m}>{t(`mode_${m}`)}</span>
+                <span key={m} class={m === mode ? 'current' : ''}>
+                  {t(`mode_${m}`)}
+                </span>
               ))}
             </div>
             <p class="help muted" data-testid="mode-help">
               {mode ? t(`modeHelp_${mode}`) : t('modeHelpCustom')}
             </p>
-          </div>
+          </section>
         </>
       )}
-      <section class={`blockade ${blockade ? 'on' : ''}`}>
-        <label>
-          <input type="checkbox" data-testid="blockade" checked={blockade} disabled={applying} onChange={() => void toggleBlockade()} />
-          <span>
-            <strong>{t('blockadeName')}</strong> <span class="muted">{t('blockadeShort')}</span>
-          </span>
-        </label>
+
+      <section class="card">
+        <div class="section-head">
+          <h2>{t('popupToolsTitle')}</h2>
+        </div>
+        <div class="tools" data-testid="tools">
+          {tool('picker', 'tool-picker', <IconTarget />, t('popupToolPick'), t('tipPicker'), 'start')}
+          {tool('zapper', 'tool-zapper', <IconZap />, t('popupToolZap'), t('tipZapper'), 'center')}
+          {tool('reveal', 'tool-reveal', <IconEye />, t('popupToolReveal'), t('tipReveal'), 'end')}
+        </div>
+        {!site && (
+          <p class="muted small" data-testid="tools-unavailable">
+            {t('popupToolsUnavailable')}
+          </p>
+        )}
+        {toolError !== undefined && (
+          <p class="error" role="alert" data-testid="tool-error">
+            {t('popupToolFailed', toolError)}
+          </p>
+        )}
+      </section>
+
+      <section class={`card blockade ${blockade ? 'on' : ''}`}>
+        <div class="section-head">
+          <label class="switch-label">
+            <input type="checkbox" class="switch" data-testid="blockade" checked={blockade} disabled={applying} onChange={() => void toggleBlockade()} />
+            <span>
+              <strong>{t('blockadeName')}</strong> <span class="muted">{t('blockadeShort')}</span>
+            </span>
+          </label>
+          <HelpDot text={t('tipBlockade')} label={t('tipWhatIsThis')} place="above" />
+        </div>
         <p class="help muted" data-testid="blockade-help">
           {blockade ? t('blockadeHelpOn') : t('blockadeHelpOff')}
         </p>
       </section>
-      <section class="tools" data-testid="tools">
-        <button type="button" data-testid="tool-picker" disabled={!site} title={site ? undefined : t('popupToolsUnavailable')} onClick={() => void startTool('picker')}>
-          {t('popupToolPick')}
-        </button>
-        <button type="button" data-testid="tool-zapper" disabled={!site} title={site ? undefined : t('popupToolsUnavailable')} onClick={() => void startTool('zapper')}>
-          {t('popupToolZap')}
-        </button>
-        <button type="button" data-testid="tool-reveal" disabled={!site} title={site ? undefined : t('popupToolsUnavailable')} onClick={() => void startTool('reveal')}>
-          {t('popupToolReveal')}
-        </button>
-      </section>
-      {!site && <p class="muted" data-testid="tools-unavailable">{t('popupToolsUnavailable')}</p>}
-      {toolError !== undefined && (
-        <p class="error" role="alert" data-testid="tool-error">
-          {t('popupToolFailed', toolError)}
-        </p>
-      )}
-      {tab?.url && site && <SiteRules host={new URL(tab.url).hostname} apply={apply} busy={applying} />}
+
       {tab?.url && site && (
-        <>
-          <button type="button" class="link" data-testid="fw-advanced" aria-expanded={advanced} onClick={() => setAdvanced(!advanced)}>
-            {t('fwAdvanced')}
-          </button>
+        <section class="card more">
+          <SiteRules host={new URL(tab.url).hostname} apply={apply} busy={applying} />
+          <div class="disclosure-row">
+            <button type="button" class="disclosure" data-testid="fw-advanced" aria-expanded={advanced} aria-description={t('tipFirewall')} onClick={() => setAdvanced(!advanced)}>
+              {t('fwAdvanced')}
+            </button>
+            <HelpDot text={t('tipFirewall')} label={t('tipWhatIsThis')} place="above" />
+          </div>
           {advanced && <FirewallMatrix tabId={tab.id} pageHost={new URL(tab.url).hostname} apply={apply} busy={applying} />}
-        </>
+        </section>
       )}
-      {changed && !applying && tab && site && (
-        <button type="button" class="reload" data-testid="reload" onClick={() => void chrome.tabs.reload(tab.id).then(() => window.close())}>
-          {t('popupReload')}
-        </button>
-      )}
+
       {applyFailed && (
         <p class="error" role="alert" data-testid="apply-failed">
           {t('popupApplyFailed')}
         </p>
       )}
-      {site && count !== undefined && <p class="count muted">{t('popupBlockedCount', num(count))}</p>}
       {problem && <p class="error">{status.error ? t('statusError', status.error) : t('popupStatusProblem')}</p>}
+      {changed && !applying && tab && site && (
+        <div class="reload-bar">
+          <button type="button" class="primary reload" data-testid="reload" onClick={() => void chrome.tabs.reload(tab.id).then(() => window.close())}>
+            {t('popupReload')}
+          </button>
+        </div>
+      )}
     </main>
   );
 }

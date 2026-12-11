@@ -7,6 +7,7 @@ import { hostnameKeys } from '../../content/keys.ts';
 import { getUserFilters, getUserFiltersStatus, KEYS, type UserFiltersStatus } from '../../shared/storage.ts';
 import { availableUndo, editUserFilters, lineAt, OFF_PREFIX, removeLines, setOff, sha256Hex, undoUserFilters, UserFiltersChanged } from '../../shared/userFilters.ts';
 import { num, t } from '../i18n.ts';
+import { HelpDot } from '../components/tip.tsx';
 
 interface Row {
   n: number;
@@ -70,8 +71,8 @@ export function SiteRules({ host, apply, busy }: { host: string; apply: (write: 
 
   return (
     <section class="site-rules" data-testid="site-rules">
-      <div class="row">
-        <button type="button" class="link" data-testid="site-rules-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <div class="disclosure-row">
+        <button type="button" class="disclosure" data-testid="site-rules-toggle" aria-expanded={open} aria-description={t('tipSiteRules')} onClick={() => setOpen(!open)}>
           {t('popupSiteRules', num(rows.length))}
         </button>
         {undo && (
@@ -79,6 +80,7 @@ export function SiteRules({ host, apply, busy }: { host: string; apply: (write: 
             {t('popupUndo')}
           </button>
         )}
+        <HelpDot text={t('tipSiteRules')} label={t('tipWhatIsThis')} place="above" />
       </div>
       {open && (
         <ul data-testid="site-rules-list">

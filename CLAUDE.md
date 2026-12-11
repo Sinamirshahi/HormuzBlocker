@@ -154,5 +154,6 @@ Next, in the build order of `docs/ROADMAP.md` (changed 2026-12-11 at the owner's
 Every milestone of the roadmap is built.
 
 Open with the owner:
-- **First commit:** the git repository has none yet. Ask before committing.
+- **GitHub:** public at github.com/Sinamirshahi/HormuzBlocker (the owner's personal account, not FH-Prevail; pushed 2026-12-11). Commits are authored `Sina <69137750+Sinamirshahi@users.noreply.github.com>`, with no co-author lines (the owner's decision). Ask before pushing.
+- **Releases:** `npm run release`, then attach `release/hormuzblocker-<version>.zip` and its `.sha256` to a GitHub Release. A store listing (Chrome Web Store, Edge Add-ons) is not set up.
 - **Packaging:** builds are loaded unpacked, one `release/<browser>` folder per browser. Rebuild and press Reload on the extension card to update.
