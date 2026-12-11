@@ -14,6 +14,18 @@ export const DYNAMIC_RESERVATIONS = {
   USER_FILTERS: 5_000,
 } as const;
 
+/** Limits for the user's own filters (DESIGN.md sections 6 and 19.2). */
+export const USER_FILTER_LIMITS = {
+  RULES: DYNAMIC_RESERVATIONS.USER_FILTERS,
+  REGEX: 300,
+  UNSAFE: 1_000,
+  /** Longest filter text accepted, in characters. */
+  TEXT: 512 * 1024,
+} as const;
+
+/** Room for runtime cosmetic data in storage.session (section 19.3). */
+export const RUNTIME_COSMETIC_BYTES = 8 * 1024 * 1024;
+
 export interface RulesetCost {
   id: string;
   rules: number;

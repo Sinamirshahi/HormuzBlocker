@@ -13,6 +13,7 @@
 
 pub mod convert;
 pub mod cosmetic;
+pub mod lines;
 pub mod merge;
 pub mod network;
 pub mod preprocess;

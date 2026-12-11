@@ -16,7 +16,9 @@ export const DYNAMIC = {
 /** Parts of the SYSTEM range, each replaced as a unit by the reconciler. */
 export const SYSTEM_RULES = {
   BLOCKADE: { min: 1, max: 9 },
-  PRIVACY: { min: 10, max: 999 },
+  /** The extension's own list downloads (section 21.2). */
+  LIST_FETCH: { min: 10, max: 19 },
+  PRIVACY: { min: 20, max: 999 },
 } as const satisfies Record<string, Range>;
 
 export const SESSION = {

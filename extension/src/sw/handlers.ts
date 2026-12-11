@@ -1,7 +1,8 @@
 // Event handlers of the service worker. Registered by index.ts.
 
-import { migrate, RECONCILE_KEYS } from '../shared/storage.ts';
-import { reconcile } from './reconciler.ts';
+import { migrate, RECONCILE_KEYS, removeTmpKeys } from '../shared/storage.ts';
+import { ensureRuntimeCosmetic, reconcile } from './reconciler.ts';
+import { readRecords } from './runtimeData.ts';
 
 async function enableBadge(): Promise<void> {
   // The browser counts blocked requests per tab; no extension code runs for it.
@@ -10,6 +11,7 @@ async function enableBadge(): Promise<void> {
 
 export function onInstalled(details: chrome.runtime.InstalledDetails): void {
   void (async () => {
+    await removeTmpKeys();
     await migrate();
     await enableBadge();
     await reconcile(`installed:${details.reason}`);
@@ -18,6 +20,7 @@ export function onInstalled(details: chrome.runtime.InstalledDetails): void {
 
 export function onStartup(): void {
   void (async () => {
+    await removeTmpKeys();
     await enableBadge();
     await reconcile('startup');
   })();
@@ -29,15 +32,39 @@ export function onStorageChanged(changes: Record<string, chrome.storage.StorageC
 }
 
 /**
- * Messages:
- * - `reconcile` (UI pages): run the reconciler and answer with its status.
+ * True for a message from one of the extension's own pages (popup, dashboard),
+ * also when such a page is open in a tab. Anything else with a tab is a
+ * content script, which runs in a web page's process and is not trusted
+ * (DESIGN.md section 19.1).
+ */
+export function fromExtensionPage(sender: chrome.runtime.MessageSender, extensionBase: string): boolean {
+  return sender.id === chrome.runtime.id && typeof sender.url === 'string' && sender.url.startsWith(extensionBase);
+}
+
+/** chrome-extension://<id>/ */
+const extensionBase = (): string => chrome.runtime.getURL('/');
+
+/**
+ * Messages (DESIGN.md section 19.4):
+ * - `reconcile` (extension pages only): run the reconciler and answer with its status.
  * - `hz:insertCSS` (cosmetic content script): insert a user-origin stylesheet
  *   into the sender's frame, replacing the one it sent before. Stateless.
+ * - `hz:cs` (cosmetic content script): runtime cosmetic data was not ready;
+ *   make sure it is filled and answer with the records asked for.
  */
 export function onMessage(msg: unknown, sender: chrome.runtime.MessageSender, sendResponse: (r: unknown) => void): boolean {
-  const m = msg as { type?: string; css?: unknown; previous?: unknown } | null;
+  const m = msg as { type?: string; css?: unknown; previous?: unknown; keys?: unknown } | null;
+  const trusted = fromExtensionPage(sender, extensionBase());
   if (m?.type === 'reconcile') {
+    if (!trusted) return false;
     reconcile('ui').then(sendResponse, (e: unknown) => sendResponse({ ok: false, error: String(e) }));
+    return true;
+  }
+  if (m?.type === 'hz:cs') {
+    void (async () => {
+      await ensureRuntimeCosmetic().catch(() => undefined);
+      sendResponse((await readRecords(m.keys)) ?? {});
+    })();
     return true;
   }
   if (m?.type === 'hz:insertCSS' && typeof m.css === 'string' && sender.tab?.id !== undefined) {

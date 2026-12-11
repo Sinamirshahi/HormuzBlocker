@@ -43,3 +43,5 @@ cdn.test#@#+js()
 ! Network (test URLs carry a port: write ||host^*/path, not ||host/path)
 ||ads.test^*/hzt/content-net^
 ||ads.test^*/hzt/noop-me.js$script,redirect=noopjs
+! For M4: a bundled $important block that a user exception must still override (D11)
+||important.test^$important

@@ -447,7 +447,7 @@ Each site (a hostname, inheriting from its parent domains, then from the global 
 
 The popup slider is a preset over these: **Off** (all off), **Basic** (network only), **Standard** (network, cosmetic, scriptlets; the default), **Complete** (all four). The dashboard exposes the individual switches. The firewall of section 7 is separate and applies in every mode except Off. Full Blockade (section 11) is separate from these presets too: it is a global text-only mode, not a filtering level. (The top preset was called "Full" until v1.5; it was renamed so that it cannot be confused with Full Blockade.)
 
-Implemented so far (M3, part 1): the `network` switch only. A trusted site (network off) gets no content scripts at all, through `excludeMatches` on every registration. The `cosmetic`, `generic` and `scriptlets` switches, the slider, and generic cosmetic filtering itself are still to do (ROADMAP M3).
+Implemented so far (M3, part 1): the `network` switch only. A trusted site (network off) gets no content scripts at all, through `excludeMatches` on every registration. The cosmetic runtime (`hz-cosmetic`) is registered on every other page even when no ruleset has data for it, because it also applies the user's filters (19.3). The `cosmetic`, `generic` and `scriptlets` switches, the slider, and generic cosmetic filtering itself are still to do (ROADMAP M3).
 
 ### Registered content scripts
 
@@ -789,12 +789,12 @@ Two conventions inside the text keep it readable and compatible with uBO:
 
 `shared/userFilters.ts` holds the edits as pure functions from text to text (`append`, `removeLines`, `setOff`), covered by unit tests, and one writer that takes the configuration lock, stores the undo copy, and writes. Callers that name line numbers pass the `hash` they read; the writer refuses when the text has changed since. Undo restores `tmp.userFilters.undo.text` if the current text still hashes to `resultHash`. It is one level deep.
 
-**Compile job** (`sw/userfilters.ts`). The reconciler runs it when the stored unit's `hash` differs from the hash of the current text, compiler version and options. So a job that was cut short is repeated by the next run, and a browser start with unchanged filters loads no WASM.
+**Compile job** (`sw/userfilters.ts`). The reconciler runs it when the stored unit's `hash` differs from the hash of the current text, compiler version and options. The compiler version is the hash of the packaged WASM module, which the build writes to `build.json`; the build also packages the redirect-resource table as `rulesets/resources.json`, which `redirect=` filters need. Every build includes the WASM module (`npm run build` builds it first). An empty text needs no compile. So a job that was cut short is repeated by the next run, and a browser start with unchanged filters loads no WASM.
 
 1. Load `hormuz-wasm`.
 2. `compile([{ id: "user", text }], { idBase: 100000, priorityOffset: 100, merge: false, trusted: true, maxRules: 5000, maxRegex: 300, maxUnsafe: 1000 })`.
 3. Ask `declarativeNetRequest.isRegexSupported` about every `regexFilter` in the result. If one is refused, compile again with those in `rejectedRegex`, so they are reported as dropped. (The build does the same for static rulesets.)
-4. Store the unit in IndexedDB `listUnits` under `user`: `{ hash, dnr, map, cs, scriptlets, report }`. `cs` is this unit's runtime cosmetic data in the format of 19.3, computed from `content.hide` and `content.cosmeticOff` by a pure TypeScript function.
+4. Store the unit in IndexedDB `listUnits` under `user`: `{ hash, dnr, map, cs, scriptlets, status }`. `cs` is this unit's runtime cosmetic data in the format of 19.3, computed from `content.hide` and `content.cosmeticOff` by a pure TypeScript function.
 5. Write `userFilters.status`.
 
 The reconciler then replaces the owner range 100,000–199,999 with `unit.dnr` and refills the `cs:` keys.
@@ -811,10 +811,11 @@ Scriptlet lines (`example.com##+js(…)`) are compiled into the unit but take ef
 ```ts
 // storage.session
 "cs:ready":  { hash: string }          // written last; missing means "not filled yet"
-"cs:<key>":  { s?: Entry[]; x?: Entry[]; off?: Kind[]; d?: Record<string, Delta> }
+"cs:<key>":  { s?: Entry[]; n?: Entry[]; x?: Entry[]; off?: Kind[]; d?: Record<string, Delta> }
 // <key>: a hostname ("example.com"), an entity ("example.*"), or "*" for every site
 // Entry: as in the packaged buckets: a selector string, or { s, p?: 1, a?: Action }
-// s: filters to apply.  x: exceptions (#@#).  off: from @@…$elemhide / $specifichide / $generichide.
+// s: filters to apply.  n: not here (the user's own filters excluded with ~host).
+// x: exceptions (#@#).  off: from @@…$elemhide / $specifichide / $generichide.
 // Kind: "all" | "specific" | "generic"
 // d: updates of bundled rulesets (section 21), by ruleset id:
 //    Delta = { s?: Entry[]; x?: Entry[]; off?: Kind[];      // added since the build
@@ -824,9 +825,11 @@ Scriptlet lines (`example.com##+js(…)`) are compiled into the unit but take ef
 - **Filled by the reconciler** from the `cs` parts of all runtime units: the user's filters, the updates of bundled lists (section 21), later each subscribed list in the user's order. When `cs:ready.hash` differs from the hash of those parts it clears `storage.session`, writes all records, and writes `cs:ready` last. The 8 MB limit of section 6 is applied here.
 - **`storage.session` is empty after a browser start** and after the extension is reloaded or updated. The reconciler refills it on both occasions.
 - **Read by `cosmetic.js`** right after it has applied the packaged buckets: one `storage.session.get(["cs:ready", "cs:*", …"cs:" + each hostname key])`, which takes about 1 to 5 ms.
-  - If `cs:ready` is missing, it sends `hz:cs` with its keys. The worker makes sure the refill has run and answers with the same records. This slow path happens only in the first moments after a start.
+  - If `cs:ready` is missing, it sends `hz:cs` with its keys. The worker makes sure the refill has run and answers with the same records. This slow path happens only in the first moments after a start; frames that ask at once share one refill.
   - Every entry is validated before use: the types, a length limit, and for a `style` action the same checks as the compiler (no `url(`, no braces). An entry that fails is skipped.
   - `x` and `off` from runtime data apply to every source, the bundled rulesets included: the user's exception beats a list's filter (D11).
+  - The user's filters without a host (`##.ad`) are stored under `cs:*` and apply on every page whatever the cosmetic mode: the user wrote them (D11). A `~host` exclusion of the user's own filter (`n`) applies to that filter only, not to the lists.
+  - Procedural filters (packaged or the user's) start only once the runtime data has been read, because a user exception may cancel them; plain selectors apply at once and are corrected when the data arrives.
   - `d[r]` is part of ruleset r: added entries join r's packaged ones, removed entries are taken out of them, before r's own exceptions are applied. So an update changes a bundled ruleset exactly, and nothing else.
   - Where the site's `cosmetic` switch is off, runtime entries are not applied either. On a trusted site no content script runs at all.
 - **Tools API.** `cosmetic.js` exposes to other scripts of the same isolated world, as `self.hzCosmetic.tools`:
@@ -1009,7 +1012,7 @@ Popup:
 
 Dashboard, tab **My filters:**
 
-- A plain text editor with line numbers and a status column. While the user types, each changed line is checked with `validateFilter` (WASM loaded in the page, 300 ms after the last keystroke): fine, dropped with the reason, switched off, pending.
+- A plain text editor with line numbers and a status column. 300 ms after the last keystroke the page compiles the whole text with the user's options (WASM loaded in the page) and marks every line: fine, dropped with the reason, switched off, pending. Compiling all of it is fast enough and gives the same answer as the real compile, budget included; `validateFilter` is for single lines (the page tools).
 - **Apply** and **Revert**; nothing is written until Apply. **Import** appends a text file (a uBO "My filters" export works as it is); **Export** saves the text.
 - Counts and the budget: "412 lines, 380 rules of 5,000". A list of problem lines that jumps to the line.
 - Settings gets one new switch: show "Block element…" in the right-click menu (on by default).

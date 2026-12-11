@@ -61,8 +61,8 @@ describe('desiredContentScripts', () => {
     expect(scripts.find((s) => s.id === 'hz-cosmetic-core-0')!.matches).toEqual(['<all_urls>']);
   });
 
-  it('registers nothing for disabled rulesets', () => {
-    expect(desiredContentScripts(index, [], {})).toEqual([]);
+  it('registers only the cosmetic runtime when no ruleset is enabled (it applies the user filters)', () => {
+    expect(desiredContentScripts(index, [], {}).map((s) => s.id)).toEqual(['hz-cosmetic']);
   });
 
   it('excludes trusted sites from every content script', () => {

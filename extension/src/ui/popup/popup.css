@@ -79,3 +79,45 @@ button.reload {
   width: 100%;
   margin-top: 10px;
 }
+
+/* The user's own rules for this site (DESIGN.md section 19.10) */
+.site-rules {
+  margin-top: 12px;
+}
+
+.site-rules .row {
+  display: flex;
+  justify-content: space-between;
+}
+
+.site-rules ul {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+
+.site-rules li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 0;
+}
+
+.site-rules li label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+}
+
+.site-rules code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.site-rules li.off code {
+  text-decoration: line-through;
+  opacity: 0.6;
+}

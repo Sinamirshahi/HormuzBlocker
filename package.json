@@ -9,12 +9,12 @@
     "node": ">=22"
   },
   "scripts": {
-    "build": "node extension/build.mjs",
+    "build": "node scripts/build-wasm.mjs && node extension/build.mjs",
     "build:wasm": "node scripts/build-wasm.mjs",
     "build:test": "node scripts/build-wasm.mjs && node extension/build.mjs --profile=test",
     "fetch-lists": "node scripts/fetch-lists.mjs",
     "build-rulesets": "node scripts/build-rulesets.mjs",
-    "package": "node extension/build.mjs && node scripts/package.mjs",
+    "package": "node scripts/build-wasm.mjs && node extension/build.mjs && node scripts/package.mjs",
     "vendor-ubo": "node scripts/vendor-ubo.mjs",
     "typecheck": "tsc -p extension/tsconfig.json && tsc -p extension/test/tsconfig.json",
     "test:rust": "cargo test --workspace --release",

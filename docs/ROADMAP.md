@@ -181,6 +181,8 @@ Reviewed by Codex (gpt-6-astra) twice on 2026-12-10. First pass: seven points, a
 
 ## M4. My filters
 
+**Status: done, 2026-12-11.** Tests in `extension/test/e2e/m4/` (14) and `extension/test/unit/` (`userFilters.test.ts`, `senders.test.ts`, `listText.test.ts`), Rust tests in `crates/hormuz-filters/src/lines.rs` and `crates/hormuz-wasm`. A user block filter takes effect in under a second of being stored; a user cosmetic filter is hidden in the first animation frame of a page loaded with the worker stopped (8 of 8 runs); `storage.session` answers a content script in about 1 to 5 ms. Changes the work brought into DESIGN.md: the `n` field of the runtime records, user filters without a host applying on every page, procedural filters waiting for the runtime data, the cosmetic runtime registered on every page, `build.json`, and the editor compiling the whole text for its line status.
+
 Scope: DESIGN.md 19.1 to 19.3, the `hz:cs` message and the sender check of 19.4, and the My filters tab and the popup's rule list of 19.10.
 - `hormuz-wasm`: `compile` and `validateFilter`, with `lines` and `scope`.
 - `sw/userfilters.ts` (compile job), the unit store in IndexedDB, the reconciler steps for user rules, access levels and `cs:` keys.

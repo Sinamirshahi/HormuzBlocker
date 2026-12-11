@@ -10,7 +10,7 @@ import { checkStaticBudget } from '../shared/budgets.ts';
 import { loadContentIndex } from '../shared/content.ts';
 import { DYNAMIC, inRange, SYSTEM_RULES, type Range } from '../shared/ids.ts';
 import { loadRulesetIndex, manifestRulesets, rulesetCost } from '../shared/rulesets.ts';
-import { getSettings, getSites, setStatus, type ReconcilerStatus, type Settings } from '../shared/storage.ts';
+import { applyStorageAccessLevels, getSettings, getSites, setStatus, type ReconcilerStatus, type Settings } from '../shared/storage.ts';
 import {
   actionPresentation,
   blockadeRules,
@@ -21,6 +21,9 @@ import {
   siteSwitchRules,
   stableJson,
 } from './desired.ts';
+import { READY_KEY } from '../shared/runtimeCosmetic.ts';
+import { refillRuntimeCosmetic } from './runtimeData.ts';
+import { ensureUserUnit, recordUserFiltersError, type UserUnit } from './userfilters.ts';
 
 type Rule = chrome.declarativeNetRequest.Rule;
 const dnr = () => chrome.declarativeNetRequest;
@@ -37,6 +40,22 @@ export function reconcile(reason: string): Promise<ReconcilerStatus> {
   return run;
 }
 
+// Rebuildable: coalesces content scripts asking for runtime data at once.
+let csPending: Promise<void> | undefined;
+
+/**
+ * Makes sure the runtime cosmetic data is in storage.session (section 19.3).
+ * Content scripts that find `cs:ready` missing ask for this; after a browser
+ * start many frames may ask at once, and they share one run.
+ */
+export function ensureRuntimeCosmetic(): Promise<void> {
+  csPending ??= (async () => {
+    const ready = (await chrome.storage.session.get(READY_KEY))[READY_KEY];
+    if (!ready) await reconcile('cs');
+  })().finally(() => (csPending = undefined));
+  return csPending;
+}
+
 async function runOnce(reason: string): Promise<ReconcilerStatus> {
   const [settings, sites, index, contentIndex] = await Promise.all([getSettings(), getSites(), loadRulesetIndex(), loadContentIndex()]);
   const wanted = desiredRulesets(settings, manifestRulesets());
@@ -45,12 +64,16 @@ async function runOnce(reason: string): Promise<ReconcilerStatus> {
   const refused: ReconcilerStatus['refused'] = [];
   let error: string | undefined;
   let contentScripts = 0;
+  let userUnit: UserUnit | undefined;
 
   try {
     // Full Blockade first: a failure in a later step must not leave the
     // user's text-only choice unapplied.
     await replaceOwner(SYSTEM_RULES.BLOCKADE, blockade);
     await applyActionPresentation(settings);
+
+    // Content scripts may not touch the configuration (section 19.1).
+    await applyStorageAccessLevels();
 
     // Static rulesets.
     const current = await dnr().getEnabledRulesets();
@@ -75,6 +98,19 @@ async function runOnce(reason: string): Promise<ReconcilerStatus> {
     // Dynamic rules, one owner at a time.
     await replaceOwner(DYNAMIC.SITE_SWITCHES, siteRules);
 
+    // The user's own filters (section 19.2). A failed compile keeps the
+    // rules of the last good one and is reported.
+    try {
+      userUnit = await ensureUserUnit();
+    } catch (err) {
+      const msg = String((err as Error)?.message ?? err);
+      await recordUserFiltersError(msg);
+      throw new Error(`user filters: ${msg}`);
+    }
+    await replaceOwner(DYNAMIC.USER_FILTERS, userUnit.dnr);
+    const refill = await refillRuntimeCosmetic({ user: userUnit.cs });
+    if (refill.overBudget) throw new Error('user filters: cosmetic data over budget');
+
     // Content scripts (cosmetic filtering, scriptlets) for the rulesets
     // that are actually enabled.
     const enabledNow = await dnr().getEnabledRulesets();
@@ -95,7 +131,7 @@ async function runOnce(reason: string): Promise<ReconcilerStatus> {
     dynamicRules: (await dnr().getDynamicRules().catch(() => [])).length,
     contentScripts,
     // The setting, not the rules: they carry the extension id, which differs per install.
-    desiredHash: hashOf({ wanted, siteRules, blockade: settings.blockade === true }),
+    desiredHash: hashOf({ wanted, siteRules, blockade: settings.blockade === true, user: userUnit?.hash ?? null }),
   };
   await setStatus(status);
   return status;

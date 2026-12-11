@@ -219,7 +219,9 @@ export function desiredContentScripts(index: ContentIndex, enabled: string[], si
     });
   }
   const buckets = enabled.flatMap((id) => (index.cosmetic.rulesets[id]?.buckets ?? []).map((b, i) => ({ id, i, b })));
-  if (buckets.length && index.cosmetic.runtime) {
+  // The runtime runs on every page: it also applies the user's filters from
+  // storage.session (section 19.3), with or without packaged buckets.
+  if (index.cosmetic.runtime) {
     out.push({ id: 'hz-cosmetic', js: [index.cosmetic.runtime], matches: ['<all_urls>'], world: 'ISOLATED' as chrome.scripting.ExecutionWorld, ...common });
     for (const { id, i, b } of buckets) {
       out.push({

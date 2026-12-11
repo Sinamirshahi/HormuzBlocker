@@ -316,8 +316,11 @@ name = "hormuz-wasm"
 version = "0.1.0"
 dependencies = [
  "adblock",
+ "hormuz-dnr",
+ "hormuz-filters",
  "serde",
  "serde-wasm-bindgen",
+ "serde_json",
  "wasm-bindgen",
 ]
 

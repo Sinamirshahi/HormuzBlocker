@@ -90,3 +90,71 @@ form.add {
   border: 1px solid var(--blockade);
   background: var(--blockade-bg);
 }
+
+/* My filters (DESIGN.md section 19.10) */
+.filters .editor {
+  display: flex;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+  height: 26em;
+  font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.filters .gutter {
+  margin: 0;
+  padding: 6px 6px 6px 4px;
+  min-width: 4.5em;
+  text-align: right;
+  color: var(--muted);
+  background: var(--bg-soft, rgba(127, 127, 127, 0.08));
+  overflow: hidden;
+  user-select: none;
+  font: inherit;
+}
+
+.filters .gutter b {
+  display: inline-block;
+  width: 1.2em;
+  text-align: center;
+  font-weight: 700;
+}
+
+.filters .gutter .dropped b,
+.filters .gutter .over-budget b {
+  color: var(--off);
+}
+
+.filters .gutter .pending b,
+.filters .gutter .off b {
+  color: var(--muted);
+}
+
+.filters textarea {
+  flex: 1;
+  margin: 0;
+  padding: 6px 8px;
+  border: 0;
+  resize: none;
+  outline: none;
+  font: inherit;
+  white-space: pre;
+  overflow: auto;
+  background: transparent;
+  color: inherit;
+}
+
+.filters .buttons {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 8px 0;
+}
+
+.filters .problems ul {
+  padding-left: 18px;
+}
+
+.ok {
+  color: var(--on);
+}

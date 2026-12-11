@@ -3,6 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { siteKeyForUrl } from '../../shared/hostname.ts';
 import { getSettings, getSites, getStatus, KEYS, setSite, updateSettings, type ReconcilerStatus } from '../../shared/storage.ts';
 import { num, t } from '../i18n.ts';
+import { SiteRules } from './siteRules.tsx';
 
 interface TabInfo {
   id: number;
@@ -133,6 +134,7 @@ function Popup() {
           {blockade ? t('blockadeHelpOn') : t('blockadeHelpOff')}
         </p>
       </section>
+      {tab?.url && site && <SiteRules host={new URL(tab.url).hostname} apply={apply} busy={applying} />}
       {changed && !applying && tab && site && (
         <button type="button" class="reload" data-testid="reload" onClick={() => void chrome.tabs.reload(tab.id).then(() => window.close())}>
           {t('popupReload')}

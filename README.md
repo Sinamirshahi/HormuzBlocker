@@ -10,10 +10,12 @@ A Manifest V3 ad and tracker blocker for Chromium-based browsers (Chrome, Edge, 
 - **Site-specific hiding** of leftover ad boxes (cosmetic filtering), including uBO's procedural filters.
 - **Per-site switch:** blocking can be switched off per site.
 - **Full Blockade:** a text-only mode. Pages load only their text and layout; images, video, scripts, fonts, frames and third-party background requests are blocked on every site except the ones where blocking is off.
-- **Dashboard:** manages the lists and the sites.
+- **Your own filters:** the dashboard's My filters tab takes filters in uBlock Origin's syntax (a uBO "My filters" export imports as it is) and shows for every line whether it is used and why not. The popup lists your rules for the current site, with on/off, delete and undo. Your filters take precedence over every list.
+- **Dashboard:** manages the lists, your filters and the sites.
 
 Not yet included:
-- Your own filters and the right-click "Block element…" picker (designed, next to be built; see [docs/ROADMAP.md](docs/ROADMAP.md)).
+- The right-click "Block element…" picker (designed, next to be built; see [docs/ROADMAP.md](docs/ROADMAP.md)).
+- Scriptlet filters (`##+js(…)`) in your own filters: accepted and shown as waiting; they need list updates (M4u).
 - Lists that update by themselves in the browser (designed). Until then the lists are as old as the build: run `npm run fetch-lists`, `npm run build-rulesets` and `npm run package` again, then press Reload on the extension card.
 - Generic hiding rules that apply to every site (an optional "Complete" mode).
 - The per-site firewall, the request logger and the Breakage Doctor (see [docs/ROADMAP.md](docs/ROADMAP.md)).

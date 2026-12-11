@@ -10,6 +10,7 @@
 
 import * as esbuild from 'esbuild';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -125,8 +126,18 @@ if (isTest) {
   index.rulesets.push({ id: 'test-content', title: 'Test: content', defaultEnabled: true, rules: fixture.rules, regexRules: fixture.regexRules, lists: [] });
   contentSources.push({ id: 'test-content', content: JSON.parse(await readFile(path.join(TEST_RULESETS_OUT, 'content', 'test-content.json'), 'utf8')) });
   await cp(path.join(FIXTURES, 'war'), path.join(outdir, 'war'), { recursive: true });
-  if (existsSync(WASM)) await cp(WASM, path.join(outdir, 'wasm'), { recursive: true });
 }
+
+// The filter compiler (hormuz-wasm), loaded only for compile jobs and by the
+// My filters editor (DESIGN.md sections 12 and 19.2), with the redirect
+// resources it needs for redirect= filters. build.json names the compiler, so
+// units compiled by an older build are compiled again.
+if (!existsSync(path.join(WASM, 'hormuz_wasm_bg.wasm'))) throw new Error('build: extension/generated/wasm is missing; run npm run build:wasm');
+await cp(WASM, path.join(outdir, 'wasm'), { recursive: true });
+await mkdir(path.join(outdir, 'rulesets'), { recursive: true });
+await cp(path.join(EXT, 'src', 'war', 'resources.json'), path.join(outdir, 'rulesets', 'resources.json'));
+const compilerHash = createHash('sha256').update(await readFile(path.join(WASM, 'hormuz_wasm_bg.wasm'))).digest('hex').slice(0, 16);
+await writeFile(path.join(outdir, 'build.json'), JSON.stringify({ compiler: compilerHash, rulesets: index.generatedAt ?? null }) + '\n');
 
 // Scriptlets and cosmetic filters -> content scripts (registered by the reconciler).
 const registry = await loadRegistry(VENDOR_UBO, path.join(EXT, 'src', 'war'));

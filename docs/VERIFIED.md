@@ -424,6 +424,17 @@ In every row four of the added rules are merged rules with over 1,000 domains ea
 
 **List headers and servers** (2026-12-11). `! Expires:` is 8 hours for `quick-fixes.txt`; 5 days for `filters.txt`, `badware.txt`, `unbreak.txt`; 7 days for `privacy.txt`; 6 days for EasyList and EasyPrivacy (which also announce `! Diff-Expires: 317 minutes`); 5 days for AdGuard URL Tracking (with a `! Diff-Path:`); none for Peter Lowe's list. `ublockorigin.github.io` and `easylist.to` both send `ETag`, `Last-Modified` and `Content-Type: text/plain; charset=utf-8`.
 
+## M4 findings (2026-12-11)
+
+Tests: `extension/test/e2e/m4/` in Playwright's Chromium 159, Fedora Linux 43.
+
+- **Storage access levels** (`m4/platform.spec.ts`): with the reconciler's `setAccessLevel` calls, a content script is refused `storage.local` (read and write) and reads `storage.session`; the same after a browser restart, before the new worker has run.
+- **Speed.** A user block filter stored in `storage.local` blocks a page's request in under a second (the test asserts < 1,000 ms; the compile of a few lines in WASM is part of it). A content script's `storage.session.get` of three keys takes well under 50 ms (asserted); the page-tools probe measured 1 to 5 ms.
+- **Before first paint.** With the service worker stopped through DevTools, a page with a user cosmetic filter has the element hidden in its first animation frame, which runs just before the first paint: 8 of 8 runs (`--repeat-each 8`). The runtime data comes straight from `storage.session`; the worker is not involved.
+- **Tampering.** Records written straight into `storage.session` (as a compromised page process could) are validated: a `:style()` with `url(` and a selector that closes a CSS rule are skipped, and the `url(` target is never requested.
+- **Compile refused by Chrome.** A regex the compiler accepts and Chromium refuses (`memoryLimitExceeded`, one of the build's own rejects) is reported as `regex-chromium:memoryLimitExceeded`; the other lines apply. 5,001 single-host lines give 5,000 rules and one `over-budget` line.
+- **Harness note.** A browser restart in the harness reinstalls the extension (section 2), and content scripts are registered again only by the first reconciler run; the restart test waits for it. The slow path (`storage.session` empty) is tested on its own by clearing it.
+
 ## Testing notes for later milestones
 
 - URLs in the e2e suite carry a port (`http://ads.test:PORT/…`), so `||ads.test/path` never matches. Use `requestDomains` (or `||ads.test^`) plus a separate path filter.
