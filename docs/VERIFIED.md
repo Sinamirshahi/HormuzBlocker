@@ -471,6 +471,23 @@ Tests: `extension/test/e2e/m3/modes.spec.ts`, Playwright's Chromium 159.
 - **Build** (`npm run build-rulesets`, 32 rulesets): the regional rulesets have 29 (Albanian) to 5,976 (Chinese) rules; Chromium refused 44 of their regexes, dropped and reported. Cookie notices: 59 rules, 157 hiding and 2,114 scriptlet filters; other annoyances: 880 rules, 10,164 hiding filters.
 - **First run** (`lists/first-run.spec.ts`): with `--accept-lang=de-DE,de` the German test ruleset (and the real German one) is enabled on the first start; with English only none is; a later start with German changes nothing; with French, a test ruleset declaring 400,000 rules is left off and reported.
 
+## M6 findings (2026-12-11)
+
+Tests: `extension/test/e2e/m6/`. Browser: Playwright's Chromium 159.
+
+- **Tier 1 from a page.** `declarativeNetRequest.onRuleMatchedDebug` works when an extension page registers it (unpacked build), and its `request.requestId` is the `webRequest` request id: the logger keeps one row per request with both.
+- **Tier 2.** `getMatchedRules({ minTimeStamp })` without a tab id returns the matches of every tab; paired by tab and time (3 s window, action fits outcome, filter host covers URL), each request in the test got its own rule, including a firewall rule and a merged rule.
+- **Giving the permission back.** `permissions.remove({ permissions: ['webRequest'] })` called from the logger's `pagehide` takes effect: afterwards `permissions.contains` is false, and with the worker stopped, page traffic does not start it.
+- **WASM in a dedicated worker.** A module `Worker` started from an extension page instantiates `hormuz-wasm` under `script-src 'self' 'wasm-unsafe-eval'`.
+- **Snapshot cache, timings** (test build: core, Peter Lowe and the test rulesets; snapshot 11.6 MB):
+  - building: reading and splitting the maps 110 to 160 ms, the engine 130 ms; the page is ready 320 to 350 ms after its first script;
+  - reading the snapshot back in the worker: as a stored `Uint8Array` 54 ms, as a Blob 25 ms; the origin-private file system with a synchronous handle was no faster than the Blob, so the cache stays in IndexedDB as designed. In a page, the same reads take 6 to 14 ms; the worker is slower because it also compiles the WASM module (about 25 ms) at the same time;
+  - `Analyzer.fromBytes`: 14 ms;
+  - a cached open is ready 50 to 60 ms after the logger's first script, 62 to 75 ms after navigation start. Fetching `build.json` at page start took 30 ms, which is why the cache key comes from the reconciler's status instead.
+  - With a second browser busy beside it (the e2e suite runs two), the cached open took up to 100 ms from navigation. The timing test therefore runs alone, last.
+- **A late stylesheet** (a bug from M3, seen once in four runs of an M4 test with the worker asleep): the cosmetic script's `hz:insertCSS` woke the worker, which answered after the tab had navigated to the next page, and `insertCSS` by tab and frame id put the old page's sheet into the new document. The worker now targets the sender's `documentId`; six runs of six passed after.
+- **A message key with a hyphen** (`tryHint_first-party-script`) makes Chromium refuse to load the whole extension, with no error in any worker; the extension simply does not appear. A unit test now checks the keys (`extension/test/unit/locales.test.ts`).
+
 ## Testing notes for later milestones
 
 - URLs in the e2e suite carry a port (`http://ads.test:PORT/…`), so `||ads.test/path` never matches. Use `requestDomains` (or `||ads.test^`) plus a separate path filter.
@@ -482,3 +499,6 @@ Tests: `extension/test/e2e/m3/modes.spec.ts`, Playwright's Chromium 159.
 - With the real rulesets enabled, name test assets so no filter list matches them (`/hzt/hzasset.gif`).
 - Fixture filters for the test server must allow for the port: `||ads.test^*/path`, not `||ads.test/path`.
 - The fixture list `extension/test/fixtures/lists/test-content.txt` is compiled into the test-only ruleset `test-content` by `build.mjs --profile=test`; add cosmetic and scriptlet cases there.
+- A test that checks the worker is not woken must load a page on a host no hiding filter names (`quiet.test`): on `site-a.test` the cosmetic script sends `hz:insertCSS`, which wakes the worker.
+- `^` is not a separator before `.`: `||ads.test^*/hzt/content-net^` matches `/hzt/content-net?t=1`, not `/hzt/content-net.gif`.
+- Timing tests go in `*.timing.spec.ts`; the Playwright project `timing` runs them after the rest, alone.

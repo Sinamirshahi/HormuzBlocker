@@ -15,9 +15,11 @@ describe('networkDelta', () => {
       { ...rule(2, ['b.example', 'c.example', 'e.example']), id: 1_000_000 },
       { ...rule(6, ['f.example']), id: 1_000_001 },
     ]);
+    // Where each added rule was in the update, for its source map.
+    expect(d.addIndex).toEqual([1, 3]);
   });
   it('is empty when nothing changed, whatever the ids', () => {
-    expect(networkDelta([rule(1, ['a.example'])], [rule(9, ['a.example'])], 5)).toEqual({ disable: [], add: [] });
+    expect(networkDelta([rule(1, ['a.example'])], [rule(9, ['a.example'])], 5)).toEqual({ disable: [], add: [], addIndex: [] });
   });
 });
 

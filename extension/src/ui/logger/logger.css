@@ -1,0 +1,139 @@
+.logger {
+  max-width: none;
+  padding: 12px 16px;
+}
+
+.logger header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.logger .analyzer {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.logger .toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 8px 0;
+}
+
+.logger .toolbar input[type='search'] {
+  flex: 1 1 200px;
+}
+
+.logger .count {
+  margin-left: auto;
+}
+
+table.log {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  table-layout: fixed;
+}
+
+table.log th,
+table.log td {
+  border-bottom: 1px solid var(--line);
+  padding: 3px 6px;
+  text-align: left;
+  vertical-align: top;
+}
+
+table.log th:nth-child(1) {
+  width: 72px;
+}
+table.log th:nth-child(2) {
+  width: 44px;
+}
+table.log th:nth-child(3) {
+  width: 96px;
+}
+table.log th:nth-child(4) {
+  width: 76px;
+}
+table.log th:nth-child(6) {
+  width: 34%;
+}
+table.log th:nth-child(7) {
+  width: 150px;
+}
+
+table.log td.url {
+  overflow-wrap: anywhere;
+}
+
+table.log .initiator,
+table.log .where {
+  color: var(--muted);
+  display: block;
+}
+
+table.log code {
+  overflow-wrap: anywhere;
+}
+
+tr.o-blocked td.outcome,
+tr.o-redirected td.outcome {
+  color: var(--error);
+  font-weight: 600;
+}
+
+tr.o-modified td.outcome {
+  color: var(--off);
+}
+
+.answer + .answer {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px dashed var(--line);
+}
+
+.tier {
+  display: inline-block;
+  font-size: 10px;
+  border-radius: 3px;
+  padding: 0 4px;
+  margin-right: 4px;
+  border: 1px solid var(--line);
+}
+
+.tier1 {
+  color: var(--on);
+  border-color: var(--on);
+}
+
+.tier2 {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.tier3 {
+  color: var(--muted);
+  border-style: dashed;
+}
+
+.disagree {
+  display: inline-block;
+  margin-left: 4px;
+  color: var(--error);
+  font-weight: 600;
+}
+
+table.log td.actions button {
+  font-size: 11px;
+  padding: 1px 6px;
+  margin: 0 2px 2px 0;
+}
+
+.toast {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: 4px 8px;
+}

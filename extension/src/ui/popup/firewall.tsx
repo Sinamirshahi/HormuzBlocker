@@ -5,6 +5,7 @@
 
 import { useEffect, useState } from 'preact/hooks';
 import { getFirewall, revertTemporary, saveTemporary, setTemporaryCell } from '../../shared/firewallStore.ts';
+import { journalEntries, pageEntries } from '../../shared/journal.ts';
 import { effective, type Action, type FwRule } from '../../sw/firewall/model.ts';
 import { t } from '../i18n.ts';
 
@@ -34,6 +35,14 @@ async function contactedHosts(tabId: number, pageHost: string): Promise<string[]
     })
     .catch(() => []);
   const hosts = new Set(results.flatMap((r) => (r.result as string[] | undefined) ?? []));
+  // The traffic journal (section 9) also has what the page could not report: blocked requests, workers.
+  for (const e of pageEntries(await journalEntries(), tabId)) {
+    try {
+      hosts.add(new URL(e.url).hostname);
+    } catch {
+      /* not a URL */
+    }
+  }
   hosts.delete(pageHost);
   return [...hosts].sort((a, b) => a.split('.').reverse().join('.').localeCompare(b.split('.').reverse().join('.')));
 }

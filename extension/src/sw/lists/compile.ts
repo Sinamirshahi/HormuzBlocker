@@ -25,6 +25,8 @@ export interface BundledUnit {
   disable: number[];
   /** Rules to add, ids in the ruleset's update range. */
   dnr: Rule[];
+  /** map[i] lists the filters of dnr[i] (the logger, section 9). */
+  map: string[];
   /** Cosmetic delta per key (section 19.3, `d`). */
   cs: Record<string, Delta>;
   /** The whole updated scriptlet set, when it differs from the bundled one. */
@@ -34,7 +36,7 @@ export interface BundledUnit {
   counts: NonNullable<RulesetUpdateStatus['counts']>;
 }
 
-const FORMAT = 2;
+const FORMAT = 3;
 
 async function packagedJson<T>(path: string, gzip = false): Promise<T> {
   const res = await fetch(chrome.runtime.getURL(path));
@@ -91,6 +93,7 @@ async function compileUpdate(rs: CatalogRuleset, texts: Record<string, string>, 
       buildId,
       disable: net.disable,
       dnr: net.add,
+      map: net.addIndex.map((i) => result.map[i] ?? ''),
       cs,
       ...(changedScriptlets ? { scriptlets: result.content.scriptlets } : {}),
       strict: strictHosts(result.dnr),

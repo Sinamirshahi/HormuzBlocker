@@ -10,7 +10,27 @@ import { num, t } from '../i18n.ts';
 
 type Rule = chrome.declarativeNetRequest.Rule;
 
-function validUrl(input: string): string | null {
+/** Adds a subscription in the first free slot. Returns why not, or '' when it was added. */
+export async function addSubscription(url: string): Promise<string> {
+  let refused = '';
+  await editSubscriptions((cur) => {
+    if (cur.some((s) => s.url === url)) {
+      refused = t('subDuplicate');
+      return cur;
+    }
+    const used = new Set(cur.map((s) => s.slot));
+    const slot = [...Array(SUBSCRIPTION_LIMITS.SLOTS).keys()].find((k) => !used.has(k));
+    if (slot === undefined) {
+      refused = t('subFull', num(SUBSCRIPTION_LIMITS.SLOTS));
+      return cur;
+    }
+    return [...cur, { url, slot, enabled: true, trusted: false, added: Date.now() }];
+  });
+  if (!refused) await chrome.runtime.sendMessage({ type: 'lists.update', force: false }).catch(() => undefined);
+  return refused;
+}
+
+export function validUrl(input: string): string | null {
   try {
     const u = new URL(input.trim());
     if (u.protocol === 'https:' || (__HZ_PROFILE__ === 'test' && u.protocol === 'http:')) return u.href;
@@ -73,14 +93,6 @@ export function Subscriptions({ version }: { version: number }) {
     })();
   }, [version]);
 
-  const fetchNow = async () => {
-    setBusy(true);
-    try {
-      await chrome.runtime.sendMessage({ type: 'lists.update', force: false }).catch(() => undefined);
-    } finally {
-      setBusy(false);
-    }
-  };
 
   const add = async (e: Event) => {
     e.preventDefault();
@@ -89,27 +101,14 @@ export function Subscriptions({ version }: { version: number }) {
       setMessage({ ok: false, text: t('subInvalid') });
       return;
     }
-    let refused = '';
-    await editSubscriptions((cur) => {
-      if (cur.some((s) => s.url === url)) {
-        refused = t('subDuplicate');
-        return cur;
-      }
-      const used = new Set(cur.map((s) => s.slot));
-      const slot = [...Array(SUBSCRIPTION_LIMITS.SLOTS).keys()].find((k) => !used.has(k));
-      if (slot === undefined) {
-        refused = t('subFull', num(SUBSCRIPTION_LIMITS.SLOTS));
-        return cur;
-      }
-      return [...cur, { url, slot, enabled: true, trusted: false, added: Date.now() }];
-    });
+    setBusy(true);
+    const refused = await addSubscription(url).finally(() => setBusy(false));
     if (refused) {
       setMessage({ ok: false, text: refused });
       return;
     }
     setInput('');
     setMessage({ ok: true, text: t('subAdded') });
-    await fetchNow();
   };
 
   // Shown at once; storage follows (a controlled checkbox would otherwise flip back until it does).

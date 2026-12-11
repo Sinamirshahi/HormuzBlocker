@@ -7,6 +7,7 @@
 // next. Runs are serialised through one promise queue.
 
 import { checkStaticBudget } from '../shared/budgets.ts';
+import { buildText } from '../shared/compiler.ts';
 import { loadContentIndex } from '../shared/content.ts';
 import { DYNAMIC, inRange, SESSION, SYSTEM_RULES, type Range } from '../shared/ids.ts';
 import { defaultMode, PRESETS } from '../shared/modes.ts';
@@ -190,6 +191,7 @@ async function runOnce(reason: string): Promise<ReconcilerStatus> {
     contentScripts,
     // The setting, not the rules: they carry the extension id, which differs per install.
     desiredHash: hashOf({ wanted, siteRules, blockade: settings.blockade === true, user: userUnit?.hash ?? null, bundled: bundledHash }),
+    build: await buildText(),
   };
   await setStatus(status);
   return status;

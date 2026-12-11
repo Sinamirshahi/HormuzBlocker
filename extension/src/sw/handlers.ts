@@ -1,6 +1,7 @@
 // Event handlers of the service worker. Registered by index.ts.
 
-import { getSettings, migrate, RECONCILE_KEYS, removeTmpKeys, updateSettings } from '../shared/storage.ts';
+import { getSettings, KEYS, migrate, RECONCILE_KEYS, removeTmpKeys, updateSettings } from '../shared/storage.ts';
+import { observerSettingsChanged } from './observer.ts';
 import { ensureRuntimeCosmetic, FIREWALL_ALARM, reconcile } from './reconciler.ts';
 import { pruneExpired } from '../shared/firewallStore.ts';
 import { readRecords } from './runtimeData.ts';
@@ -38,6 +39,7 @@ export function onStartup(): void {
 
 export function onStorageChanged(changes: Record<string, chrome.storage.StorageChange>, area: string): void {
   if (area !== 'local') return;
+  if (KEYS.settings in changes) observerSettingsChanged(changes[KEYS.settings]!);
   if (Object.keys(changes).some((k) => RECONCILE_KEYS.includes(k))) void reconcile('storage');
 }
 
@@ -134,12 +136,12 @@ export function onMessage(msg: unknown, sender: chrome.runtime.MessageSender, se
   if (m?.type === 'hz:removeCSS' && typeof m.css === 'string' && sender.tab?.id !== undefined) {
     // Reveal lifts the frame's user-origin sheet (section 19.9).
     void chrome.scripting
-      .removeCSS({ target: { tabId: sender.tab.id, frameIds: [sender.frameId ?? 0] }, css: m.css, origin: 'USER' })
+      .removeCSS({ target: senderDocument(sender, sender.tab.id), css: m.css, origin: 'USER' })
       .then(() => sendResponse({ ok: true }), (e: unknown) => sendResponse({ ok: false, error: String(e) }));
     return true;
   }
   if (m?.type === 'hz:insertCSS' && typeof m.css === 'string' && sender.tab?.id !== undefined) {
-    const target = { tabId: sender.tab.id, frameIds: [sender.frameId ?? 0] };
+    const target = senderDocument(sender, sender.tab.id);
     void (async () => {
       try {
         if (typeof m.previous === 'string' && m.previous) {
@@ -154,6 +156,15 @@ export function onMessage(msg: unknown, sender: chrome.runtime.MessageSender, se
     return true;
   }
   return false;
+}
+
+/**
+ * The sender's own document. Not its tab and frame: a worker woken by the
+ * message may answer after the tab has moved on to another page, and the
+ * stylesheet must not land there (found in M6).
+ */
+function senderDocument(sender: chrome.runtime.MessageSender, tabId: number): chrome.scripting.InjectionTarget {
+  return sender.documentId ? { tabId, documentIds: [sender.documentId] } : { tabId, frameIds: [sender.frameId ?? 0] };
 }
 
 /** "Block element…" in the page's right-click menu (DESIGN.md section 19.5). */

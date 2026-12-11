@@ -307,7 +307,7 @@ Acceptance:
 
 ## M5. Firewall
 
-**Status: done, 2026-12-11,** with one criterion finished in M6: the matrix shows the hosts a page contacted from resource timing and element URLs; the background observer, which M6 adds with the logger, is to feed it too. Tests: `extension/test/unit/firewall.test.ts` (the 10,000-case property test, uBO import, inline-script) and `extension/test/e2e/m5/firewall.spec.ts` (4). The design changed in one place: the temporary set is a full copy, as uBO keeps it (DESIGN.md section 7).
+**Status: done, 2026-12-11.** The matrix shows the hosts a page contacted from resource timing and element URLs, and since M6 also those the traffic journal saw (`extension/test/e2e/m6/logger.spec.ts`, "background observer"). Tests: `extension/test/unit/firewall.test.ts` (the 10,000-case property test, uBO import, inline-script) and `extension/test/e2e/m5/firewall.spec.ts` (4). The design changed in one place: the temporary set is a full copy, as uBO keeps it (DESIGN.md section 7).
 
 Scope: rule model and text syntax, `reference.ts` (`decide`), compiler with carve-outs, temporary and permanent sets, expiring rules, popup matrix, dashboard rule editor, import of uBO "My rules". Section 7.
 
@@ -321,6 +321,8 @@ Acceptance:
 - The matrix shows contacted hostnames with and without the background observer.
 
 ## M6. Logger and analysis engine
+
+**Status: done, 2026-12-11.** Tests: `extension/test/e2e/m6/logger.spec.ts` (6: tier 1 for a list filter, a merged rule, a user filter, a firewall rule and a subscribed list; tiers 2 and 3 with a disagreement; no listeners left in the worker; URL tester; dry run; background observer and the matrix), `extension/test/e2e/m6/analyzer-cache.timing.spec.ts` (in its own Playwright project, after the rest), `extension/test/unit/attribution.test.ts`, the `dnrTest` tests in `crates/hormuz-wasm`. On the cache criterion: measured from the logger's first script, the built engine is ready in 320 to 350 ms and the cached one in 50 to 60 ms (about 6x); from navigation start, which adds the same 15 to 20 ms to both, about 5x. The test asserts the first measure on medians of three. Findings in VERIFIED.md, "M6 findings".
 
 Scope: `Analyzer` in `hormuz-wasm`; logger page with the three attribution tiers; optional `webRequest` flow; source-map lookup including merged rules and dynamic id ranges; URL tester; traffic journal; dry run. Section 9.
 

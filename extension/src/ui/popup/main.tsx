@@ -5,6 +5,7 @@ import { getSettings, getSites, getStatus, KEYS, setSite, updateSettings, type R
 import { num, t } from '../i18n.ts';
 import { SiteRules } from './siteRules.tsx';
 import { FirewallMatrix } from './firewall.tsx';
+import { openLogger } from '../openLogger.ts';
 import { entryForMode, MODES, modeOf, switchesFor, type Mode } from '../../shared/modes.ts';
 
 interface TabInfo {
@@ -130,9 +131,14 @@ function Popup() {
           <img src="../../icons/logo.svg" alt="" width="24" height="24" />
           HormuzBlocker
         </h1>
-        <button type="button" class="link" onClick={() => chrome.runtime.openOptionsPage()}>
-          {t('popupDashboard')}
-        </button>
+        <span>
+          <button type="button" class="link" data-testid="open-logger" onClick={() => void openLogger(tab?.id).then(() => window.close())}>
+            {t('popupLogger')}
+          </button>
+          <button type="button" class="link" onClick={() => chrome.runtime.openOptionsPage()}>
+            {t('popupDashboard')}
+          </button>
+        </span>
       </header>
       {!site ? (
         <p class="muted">{t('popupNoPage')}</p>

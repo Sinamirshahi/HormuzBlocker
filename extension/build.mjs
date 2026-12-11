@@ -76,6 +76,9 @@ await esbuild.build({
     'ui/popup/main': 'src/ui/popup/main.tsx',
     'ui/dashboard/main': 'src/ui/dashboard/main.tsx',
     'ui/strict/main': 'src/ui/strict/main.ts',
+    'ui/logger/main': 'src/ui/logger/main.tsx',
+    // The Analyzer's Web Worker (module worker; DESIGN.md section 9).
+    'ui/logger/analyzer': 'src/ui/logger/analyzer.ts',
   },
 });
 
@@ -87,6 +90,7 @@ await esbuild.build({
   entryPoints: {
     'content/cosmetic': 'src/content/cosmetic.ts',
     'content/tools': 'src/content/tools/index.ts',
+    'ui/logger/boot': 'src/ui/logger/boot.ts',
     ...(isTest ? { 'test/content-probe': 'test/fixtures/content-probe.ts' } : {}),
   },
 });
@@ -137,6 +141,9 @@ if (isTest) {
   const fixture = compileFixture('test-content');
   await cp(path.join(TEST_RULESETS_OUT, 'dnr', 'test-content.json'), path.join(outdir, 'rulesets', 'test', 'test-content.json'));
   ruleResources.push({ id: 'test-content', enabled: true, path: 'rulesets/test/test-content.json' });
+  // Its source map, as build-rulesets writes it for the real lists (the logger, section 9).
+  await mkdir(path.join(outdir, 'rulesets', 'map'), { recursive: true });
+  await writeFile(path.join(outdir, 'rulesets', 'map', 'test-content.txt.gz'), gzipSync(await readFile(path.join(TEST_RULESETS_OUT, 'map', 'test-content.txt'))));
   index.rulesets.push({ id: 'test-content', title: 'Test: content', defaultEnabled: true, rules: fixture.rules, regexRules: fixture.regexRules, lists: [] });
   contentSources.push({ id: 'test-content', content: JSON.parse(await readFile(path.join(TEST_RULESETS_OUT, 'content', 'test-content.json'), 'utf8')) });
   // The fixture list as if it had been downloaded, so the list-update tests

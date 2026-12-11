@@ -670,5 +670,427 @@
   },
   "fwExpires": {
     "message": "until $1"
+  },
+  "popupLogger": {
+    "message": "Logger"
+  },
+  "tabTools": {
+    "message": "Tools"
+  },
+  "logTitle": {
+    "message": "Logger"
+  },
+  "logTier1": {
+    "message": "exact"
+  },
+  "logTier2": {
+    "message": "exact rule"
+  },
+  "logTier3": {
+    "message": "predicted"
+  },
+  "logTiersUnpacked": {
+    "message": "Each answer is labelled: \"exact\" comes from the browser, which names the rule; \"predicted\" is the Analyzer's guess from the filter text."
+  },
+  "logTiersPacked": {
+    "message": "Each answer is labelled: \"exact rule\" pairs the rules the browser reports with requests by tab and time; \"predicted\" is the Analyzer's guess from the filter text."
+  },
+  "logNotRecording": {
+    "message": "Requests are not being recorded. Recording needs permission to observe requests; it changes nothing and has no warning."
+  },
+  "logNotRecordingTier1": {
+    "message": "Only requests that matched a rule are shown. To see every request, allow observing requests; it changes nothing and has no warning."
+  },
+  "logStart": {
+    "message": "Record all requests"
+  },
+  "logAnalyzerLoading": {
+    "message": "Loading the Analyzer…"
+  },
+  "logAnalyzerReady": {
+    "message": "Analyzer: $N$ filters, ready in $MS$ ms",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      },
+      "ms": {
+        "content": "$2"
+      }
+    }
+  },
+  "logAnalyzerError": {
+    "message": "The Analyzer failed: $E$",
+    "placeholders": {
+      "e": {
+        "content": "$1"
+      }
+    }
+  },
+  "logFilterTab": {
+    "message": "Tab"
+  },
+  "logFilterOutcome": {
+    "message": "Outcome"
+  },
+  "logFilterType": {
+    "message": "Type"
+  },
+  "logFilterText": {
+    "message": "Filter by URL or rule"
+  },
+  "logAllTabs": {
+    "message": "All tabs"
+  },
+  "logAllOutcomes": {
+    "message": "All outcomes"
+  },
+  "logAllTypes": {
+    "message": "All types"
+  },
+  "logTabN": {
+    "message": "Tab $N$",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "logNoTab": {
+    "message": "No tab"
+  },
+  "logMatchNow": {
+    "message": "Match rules now"
+  },
+  "logClear": {
+    "message": "Clear"
+  },
+  "logCount": {
+    "message": "$SHOWN$ of $ALL$",
+    "placeholders": {
+      "shown": {
+        "content": "$1"
+      },
+      "all": {
+        "content": "$2"
+      }
+    }
+  },
+  "logColTime": {
+    "message": "Time"
+  },
+  "logColTab": {
+    "message": "Tab"
+  },
+  "logColType": {
+    "message": "Type"
+  },
+  "logColOutcome": {
+    "message": "Outcome"
+  },
+  "logColUrl": {
+    "message": "Request"
+  },
+  "logColRule": {
+    "message": "Rule"
+  },
+  "logOutcome_blocked": {
+    "message": "blocked"
+  },
+  "logOutcome_allowed": {
+    "message": "allowed"
+  },
+  "logOutcome_redirected": {
+    "message": "redirected"
+  },
+  "logOutcome_modified": {
+    "message": "modified"
+  },
+  "logOutcome_failed": {
+    "message": "failed"
+  },
+  "logOutcome_pending": {
+    "message": "…"
+  },
+  "logLine": {
+    "message": "line $N$",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "logMerged": {
+    "message": "merged with $N$ more",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "logMoreRules": {
+    "message": "$N$ more rules matched",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "logRuleN": {
+    "message": "rule $N$",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "logMyFilters": {
+    "message": "My filters"
+  },
+  "logSubscription": {
+    "message": "Subscribed list"
+  },
+  "logListUpdate": {
+    "message": "List update"
+  },
+  "logUpdated": {
+    "message": "updated"
+  },
+  "logFirewall": {
+    "message": "Firewall"
+  },
+  "logFirewallChanged": {
+    "message": "a firewall rule (the rules changed since)"
+  },
+  "logSiteSwitch": {
+    "message": "Site switch"
+  },
+  "logBlockade": {
+    "message": "Full Blockade"
+  },
+  "logListFetch": {
+    "message": "List download"
+  },
+  "logStrict": {
+    "message": "Strict blocking"
+  },
+  "logPrivacy": {
+    "message": "Privacy"
+  },
+  "logTabOverride": {
+    "message": "Tab override"
+  },
+  "logDoctor": {
+    "message": "Breakage Doctor"
+  },
+  "logProceed": {
+    "message": "Opened despite strict blocking"
+  },
+  "logDynamic": {
+    "message": "Dynamic rule"
+  },
+  "logPredictedNone": {
+    "message": "no filter matches"
+  },
+  "logPredictedBlocked": {
+    "message": "would block"
+  },
+  "logPredictedAllowed": {
+    "message": "would allow"
+  },
+  "logDisagree": {
+    "message": "disagrees"
+  },
+  "logDisagreeHelp": {
+    "message": "The filter text and the browser's rules disagree here. This can point at a filter the conversion to rules could not express exactly, or at a rule outside the lists."
+  },
+  "logActException": {
+    "message": "Exception"
+  },
+  "logActBlock": {
+    "message": "Block"
+  },
+  "logActTest": {
+    "message": "Test"
+  },
+  "logAdded": {
+    "message": "Added to My filters: $LINE$",
+    "placeholders": {
+      "line": {
+        "content": "$1"
+      }
+    }
+  },
+  "toolsLoggerTitle": {
+    "message": "Logger"
+  },
+  "toolsLoggerIntro": {
+    "message": "Shows every request of your tabs, what happened to it, and which filter or rule was responsible."
+  },
+  "toolsOpenLogger": {
+    "message": "Open the logger"
+  },
+  "toolsJournalTitle": {
+    "message": "Traffic journal"
+  },
+  "toolsJournalIntro": {
+    "message": "Keeps the last 5,000 requests (address, page, type, outcome) on this computer, for \"Try this list\" and the firewall. Nothing is sent anywhere."
+  },
+  "toolsJournal_off": {
+    "message": "Off"
+  },
+  "toolsJournal_logger": {
+    "message": "While the logger is open"
+  },
+  "toolsJournal_always": {
+    "message": "Always (records in the background)"
+  },
+  "toolsJournalCount": {
+    "message": "$N$ requests recorded.",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "toolsJournalClear": {
+    "message": "Clear the journal"
+  },
+  "toolsJournalCleared": {
+    "message": "The journal is empty."
+  },
+  "toolsJournalDenied": {
+    "message": "The permission to observe requests was not given."
+  },
+  "testerTitle": {
+    "message": "URL tester"
+  },
+  "testerIntro": {
+    "message": "What would happen to one request: the Analyzer's verdict from the filter text, the rules that would apply, and (unpacked builds) the browser's own answer."
+  },
+  "testerUrl": {
+    "message": "Request URL"
+  },
+  "testerPage": {
+    "message": "Page URL"
+  },
+  "testerType": {
+    "message": "Type"
+  },
+  "testerRun": {
+    "message": "Test"
+  },
+  "testerAnalyzer": {
+    "message": "Analyzer (filter text)"
+  },
+  "testerException": {
+    "message": "exception"
+  },
+  "testerDnr": {
+    "message": "Rules (reference matcher)"
+  },
+  "testerOutcome_blocked": {
+    "message": "Blocked"
+  },
+  "testerOutcome_redirected": {
+    "message": "Redirected"
+  },
+  "testerOutcome_upgraded": {
+    "message": "Upgraded to HTTPS"
+  },
+  "testerOutcome_allowed": {
+    "message": "Allowed by a rule"
+  },
+  "testerOutcome_rewritten": {
+    "message": "Address rewritten"
+  },
+  "testerOutcome_none": {
+    "message": "No rule applies"
+  },
+  "testerMatching": {
+    "message": "$N$ rules match",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "testerBrowser": {
+    "message": "The browser"
+  },
+  "testerBrowserNone": {
+    "message": "No rule matches."
+  },
+  "tryTitle": {
+    "message": "Try this list"
+  },
+  "tryIntro": {
+    "message": "Checks a filter list against the traffic journal before you use it: which recorded requests it would block, and where that may break a site."
+  },
+  "tryFetch": {
+    "message": "Fetch"
+  },
+  "tryFetchFailed": {
+    "message": "Could not fetch the list: $E$",
+    "placeholders": {
+      "e": {
+        "content": "$1"
+      }
+    }
+  },
+  "tryTextPlaceholder": {
+    "message": "Paste filters, or fetch a list by its address"
+  },
+  "tryRun": {
+    "message": "Try it"
+  },
+  "trySummary": {
+    "message": "Would block $HITS$ of $ALL$ recorded requests ($ALREADY$ of them are blocked now; $RISKY$ may break a page).",
+    "placeholders": {
+      "hits": {
+        "content": "$1"
+      },
+      "all": {
+        "content": "$2"
+      },
+      "already": {
+        "content": "$3"
+      },
+      "risky": {
+        "content": "$4"
+      }
+    }
+  },
+  "tryBySite": {
+    "message": "By site"
+  },
+  "tryByFilter": {
+    "message": "By filter"
+  },
+  "tryHint_document": {
+    "message": "page or frame"
+  },
+  "tryHint_xhr": {
+    "message": "data request"
+  },
+  "tryAlready": {
+    "message": "blocked now"
+  },
+  "tryNothingEnabled": {
+    "message": "Nothing has changed yet."
+  },
+  "trySubscribe": {
+    "message": "Subscribe to this list"
+  },
+  "tryAddToFilters": {
+    "message": "Add to My filters"
+  },
+  "trySubscribed": {
+    "message": "Subscribed."
+  },
+  "tryAddedToFilters": {
+    "message": "Added to My filters."
+  },
+  "tryHint_first_party_script": {
+    "message": "the site's own script"
   }
 }

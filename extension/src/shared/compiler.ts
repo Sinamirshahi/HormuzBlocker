@@ -111,6 +111,18 @@ export async function validateLine(line: string, options: CompileOptions): Promi
   return JSON.parse(validateFilter(line, JSON.stringify(options))) as Validation;
 }
 
+// Rebuildable cache: build.json does not change while the extension runs.
+let buildJson: Promise<string> | undefined;
+
+/** build.json as text: the identity of this build (compiler and rulesets). */
+export function buildText(): Promise<string> {
+  buildJson ??= fetch(chrome.runtime.getURL('build.json'))
+    .then((r) => r.text())
+    .then((t) => t.trim())
+    .catch(() => 'unknown');
+  return buildJson;
+}
+
 /** Identity of the packaged compiler, so a new build recompiles stored units (build.json). */
 export async function compilerVersion(): Promise<string> {
   try {

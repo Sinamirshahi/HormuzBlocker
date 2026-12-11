@@ -16,12 +16,14 @@ export function ruleKey(r: Rule): string {
  * Bundled rules the update no longer has (to disable), and the update's rules
  * the bundle does not have (to add as dynamic rules, with ids from `idBase`).
  */
-export function networkDelta(baseline: readonly Rule[], update: readonly Rule[], idBase: number): { disable: number[]; add: Rule[] } {
+export function networkDelta(baseline: readonly Rule[], update: readonly Rule[], idBase: number): { disable: number[]; add: Rule[]; addIndex: number[] } {
   const inUpdate = new Set(update.map(ruleKey));
   const inBaseline = new Set(baseline.map(ruleKey));
   const disable = baseline.filter((r) => !inUpdate.has(ruleKey(r))).map((r) => r.id);
-  const add = update.filter((r) => !inBaseline.has(ruleKey(r))).map((r, i) => ({ ...r, id: idBase + i }));
-  return { disable: disable.sort((a, b) => a - b), add };
+  // addIndex[i]: the position in `update` of add[i], so the caller can carry its source map along.
+  const addIndex = update.flatMap((r, i) => (inBaseline.has(ruleKey(r)) ? [] : [i]));
+  const add = addIndex.map((u, i) => ({ ...update[u]!, id: idBase + i }));
+  return { disable: disable.sort((a, b) => a - b), add, addIndex };
 }
 
 /** Changes to one bundled ruleset's cosmetic data at one key (section 19.3, `d`). */

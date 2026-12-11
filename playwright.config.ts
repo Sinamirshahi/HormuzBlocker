@@ -10,4 +10,9 @@ export default defineConfig({
   workers: process.env.CI ? 1 : 2,
   reporter: [['list']],
   use: { trace: 'retain-on-failure' },
+  projects: [
+    { name: 'e2e', testIgnore: /\.timing\.spec\.ts$/ },
+    // Timing tests run after the rest, alone (one file). Run one on its own with --no-deps.
+    { name: 'timing', testMatch: /\.timing\.spec\.ts$/, dependencies: ['e2e'] },
+  ],
 });

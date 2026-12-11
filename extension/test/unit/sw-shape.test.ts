@@ -27,16 +27,36 @@ describe('service worker entry', () => {
   const js = transformSync(readFileSync(ENTRY, 'utf8'), { loader: 'ts', format: 'esm' }).code;
   const ast = parse(js, { ecmaVersion: 'latest', sourceType: 'module' }) as unknown as { body: Node[] };
 
+  const expectAddListener = (stmt: Node) => {
+    expect(stmt.type, 'only expression statements besides imports').toBe('ExpressionStatement');
+    const call = stmt['expression'] as Node;
+    expect(call.type).toBe('CallExpression');
+    const callee = call['callee'] as Node;
+    expect(callee.type).toBe('MemberExpression');
+    expect((callee['property'] as Node)['name']).toBe('addListener');
+  };
+
   it('contains only imports and top-level addListener calls', () => {
     for (const stmt of ast.body) {
       if (stmt.type === 'ImportDeclaration') continue;
-      expect(stmt.type, 'only expression statements besides imports').toBe('ExpressionStatement');
-      const call = stmt['expression'] as Node;
-      expect(call.type).toBe('CallExpression');
-      const callee = call['callee'] as Node;
-      expect(callee.type).toBe('MemberExpression');
-      expect((callee['property'] as Node)['name']).toBe('addListener');
+      if (stmt.type === 'IfStatement') continue; // the permission gate, checked below
+      expectAddListener(stmt);
     }
+  });
+
+  it('gates only on an optional permission, with addListener calls only (rule 3)', () => {
+    const gates = ast.body.filter((s) => s.type === 'IfStatement');
+    for (const gate of gates) {
+      // `if (chrome.webRequest) { … }`: the API object exists only while the permission is granted.
+      const test = gate['test'] as Node;
+      expect(test.type).toBe('MemberExpression');
+      expect(((test['object'] as Node)['name'] as string) + '.' + ((test['property'] as Node)['name'] as string)).toBe('chrome.webRequest');
+      expect(gate['alternate']).toBeNull();
+      const body = gate['consequent'] as Node;
+      expect(body.type).toBe('BlockStatement');
+      for (const stmt of body['body'] as Node[]) expectAddListener(stmt);
+    }
+    expect(gates.length).toBeLessThanOrEqual(1);
   });
 
   it('has no await, no function bodies and no nested addListener', () => {

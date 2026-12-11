@@ -487,7 +487,7 @@ File generation: the Rust CLI emits `rulesets/content/<id>.json` (parsed, valida
 2. Collect selectors for those keys from the packaged data, remove exceptions, honour `cosmetic.off`.
 3. **Apply them at once, synchronously.** Build a `CSSStyleSheet` in the isolated world and add it to `document.adoptedStyleSheets`. This provisional sheet is in effect before first paint (measured: about 1.5 ms after `document_start`). The page can see and remove it.
 4. Read runtime data (user filters, subscribed lists) with one `chrome.storage.session.get` for the keys `cs:<key>` (section 19.3); no worker is involved unless the data has not been filled in yet. Add those selectors to the provisional sheet, and take out what the user's exceptions cancel.
-5. Send the full CSS to the service worker in one message. The worker calls `scripting.insertCSS` with `origin: "USER"` for the sender's tab and frame; the handler is stateless. When the worker confirms, remove the provisional sheet.
+5. Send the full CSS to the service worker in one message. The worker calls `scripting.insertCSS` with `origin: "USER"` for the sender's document (`documentIds: [sender.documentId]`; until M6 it was the sender's tab and frame, and a worker woken by the message could answer after the tab had moved on, putting the old page's sheet into the new one); the handler is stateless. When the worker confirms, remove the provisional sheet.
    - A user-origin sheet cannot be overridden by page CSS.
    - Page scripts cannot see it.
    - The page's CSP does not apply to it.
@@ -539,15 +539,29 @@ The Analyzer's input is the source-map text, which is exactly the set of network
 
 The toolbar badge uses `setExtensionActionOptions({ displayActionCountAsBadgeText: true })`, which counts blocked requests per tab with no extension code running.
 
+**As built (M6).**
+- Files: `ui/logger/` (`main.tsx` the page, `resolve.ts` the source-map lookup, `analyzer.ts` the Web Worker, `analyzerClient.ts` its page side, `boot.ts`), `shared/attribution.ts` (owners by id range, merged-rule choice, tier-2 pairing; pure, unit-tested), `shared/journal.ts`, `sw/observer.ts`, `ui/dashboard/tools.tsx`.
+- The page opens in a tab from the popup's "Logger" or the dashboard's Tools tab; the click asks for `webRequest` first (no prompt). Opened any other way, it shows tier-1 rows at once and a "Record all requests" button. When it closes it gives the permission back (`permissions.remove` on `pagehide`), unless the journal is "always" (section 12, rule 3). The side panel comes with the Doctor (M7).
+- Tier 1 needs no pairing: `onRuleMatchedDebug`'s `request.requestId` is the `webRequest` request id (checked in the e2e test: one row per request).
+- Tier 2 pairs `getMatchedRules` entries with finished requests of the same tab within 3 s, preferring a rule whose action fits the outcome and whose filter's hostname covers the URL, then the nearest in time. The logger calls it on "Match rules now" and every 30 s, only where tier 1 is missing.
+- Tier 3 is computed for every finished request. It is shown when there is no exact answer, and next to an exact answer from a filter list when it disagrees ("disagrees"). A block by the firewall, a site switch or another non-list rule is not a disagreement: the filter text cannot know it.
+- Dynamic ids resolve through the owner ranges: firewall ids by compiling the rules in force again (`compileFirewallWithSources` gives each DNR rule its firewall rules, and the result is checked against the browser's rule with that id); the user's filters, subscriptions and list updates by their compile unit's `map`, which subscription and update units now keep (their `FORMAT` went up, so stored units are compiled again once).
+- The Analyzer's input is the source-map text of what is in force: the enabled static rulesets without their disabled rules, and the compile units of the user's filters, the enabled subscriptions and the list updates in force. The cache key is a hash of the reconciler's last status (which records `build.json` and the desired-state hash), so a cached open needs one storage read; only a miss gathers the inputs. The snapshot is stored as a Blob (a stored `Uint8Array` took twice as long to read back in the worker).
+- So that a cached open is fast, `boot.js` (a classic script in the page's head) starts the worker and asks for the engine before the page's own script runs, and the worker reads the snapshot and instantiates the WASM module at once, in parallel. Measured in the test build (core, Peter Lowe and the test rulesets, 11.6 MB snapshot): built 320 to 350 ms, cached 50 to 60 ms from the logger's first script (VERIFIED.md, "M6 findings").
+
 ### URL tester
 
 A dashboard tool: enter a URL, a page URL and a type; see the Analyzer's verdict and filter, the DNR rules that `hormuz-dnr`'s matcher says would apply, and (unpacked builds) the browser's own `testMatchOutcome`.
+
+As built: in the dashboard's Tools tab (`#tools?url=…&page=…&type=…` fills it in; the logger's "Test" opens it so). The matcher runs in the Analyzer's worker as `dnrTest` (`hormuz-wasm`) over every rule in force, renumbered: the enabled static rulesets without disabled rules, the dynamic and the session rules. A cheap pre-filter (the urlFilter's longest literal and `requestDomains`) keeps it from compiling a regex for each of 20,000 rules. Every rule it names is resolved through the logger's source-map lookup.
 
 ### Traffic journal and dry run (F5)
 
 Opt-in. While the logger is open, or permanently if the user enables the background observer (section 12), request tuples (URL, page URL, type, outcome) go into an IndexedDB ring buffer of the last 5,000 requests.
 
 "Try this list" builds an Analyzer from a candidate list's text and replays the journal: requests it would block, grouped by site and by filter, with likely-breakage hints (first-party scripts, XHR, documents). Nothing is enabled until the user confirms.
+
+As built (M6): the setting `journal` is `off` (default), `logger` or `always` (Tools tab). The journal is slots 0 to 4,999 plus a counter, written in one transaction (`shared/journal.ts`), so two writers cannot take the same slot. The page URL is the initiator (webRequest gives no document URL), or the URL itself for documents. "Always" is the background observer: `sw/observer.ts` records `onCompleted`, `onErrorOccurred` (blocked when `net::ERR_BLOCKED_BY_CLIENT`) and redirects to the extension's own resources. The popup's firewall matrix adds the hosts the journal has for the page now open in the tab (its requests since the last `main_frame`), which covers blocked requests that neither elements nor resource timing name. "Try this list" takes pasted text or fetches a URL; confirming subscribes to the URL, or adds pasted text to My filters.
 
 ## 10. Breakage Doctor (F3)
 
@@ -595,6 +609,7 @@ Rules the worker code must follow:
 3. **Optional-permission gate.** `if (chrome.webRequest) { …addListener… }` at the top level. The API object exists only while the optional `webRequest` permission is granted, so granting the permission is what enables the background observer, and the check is synchronous. Revoking it disables the observer.
    - Verified in M0: after the next worker start, the gate registers the listeners, and requests wake the worker.
    - The worker that is running at the moment of the grant does not have them, because its top-level code ran before the grant. So a top-level `permissions.onAdded` handler also registers them in that instance, through the same function as the gate.
+   - As built (M6): the logger needs the same permission, so the permission is held only while the journal is "always" or a logger page is open; the logger gives it back when it closes. A worker that started while only a logger held it finds the journal not "always" at its first event: it removes its own listeners, and gives the permission back if no logger page is open any more (`runtime.getContexts`). The unit test of `sw/index.ts` allows exactly one such gate, with `addListener` calls only.
 4. **WASM is loaded lazily**, only for a compile job (user filters saved, subscribed list updated). Never on the message path used by content scripts.
 5. **All rule and registration changes go through the reconciler.**
 6. **Every message handler checks who sent the message.** Messages that change configuration or start a tool are accepted from extension pages only; what a content script may ask for is listed in section 19.4.
@@ -645,7 +660,7 @@ Fetched and scheduled like the bundled lists (section 21.2). An update stores th
 | | `reconciler` | last applied hash, last error, budget usage |
 | | `tmp.firewall`, `tmp.tabs.paused`, `tmp.doctor:<tabId>`, `tmp.tool:<tabId>`, `tmp.userFilters.undo` | state that ends with the browser session: every `tmp.` key is removed at browser start and when the extension is installed or updated |
 | `storage.session` | `cs:<hostname or entity>`, `cs:*`, `cs:ready` | runtime cosmetic data (19.3), and nothing else |
-| IndexedDB `hormuz` | `listText`, `listUnits`, `analyzerCache`, `journal` | large or binary data; `listText` holds downloaded list files by URL; `listUnits` holds one compile unit for the user's filters, one per subscribed list and one per updated bundled ruleset |
+| IndexedDB `hormuz` | `listText`, `listUnits`, `analyzerCache`, `journal` | large or binary data; `listText` holds downloaded list files by URL; `listUnits` holds one compile unit for the user's filters, one per subscribed list and one per updated bundled ruleset; `analyzerCache` one entry, the Analyzer's snapshot with its key (section 9); `journal` the traffic journal, slots 0 to 4,999 and a counter (version 2 of the database added the last two) |
 | `storage.managed` | administrator policy | read-only |
 
 All access goes through `shared/storage.ts`, which owns the types, defaults and a `schemaVersion` with migrations. Its read-modify-write helpers (`updateSettings`, `setSite`, the user-filter edits of 19.2) run under one Web Lock (`hz-config`) shared by every extension context, so the popup and the dashboard cannot undo each other's change. Request `unlimitedStorage`.
@@ -664,7 +679,7 @@ Preact, one shared component set, CSS custom properties for light and dark theme
 | Doctor | Section 10. |
 | Page tools | The overlay that the picker, zapper and reveal draw inside the page (section 19). |
 
-The matrix needs the hostnames the page contacted. With the background observer on, they come from per-tab counters. Without it, the popup gathers them from `getMatchedRules` plus a one-off `scripting.executeScript` that reads resource timing entries and element URLs in each frame, and shows a hint that enabling the observer gives complete data.
+The matrix needs the hostnames the page contacted. The popup gathers them with a one-off `scripting.executeScript` that reads resource timing entries and element URLs in each frame, and adds the hosts the traffic journal has for the page (section 9), which is complete when the background observer is on. (Built so in M5 and M6; the per-tab counters first planned here were not needed.)
 
 ## 15. Manifest and permissions
 

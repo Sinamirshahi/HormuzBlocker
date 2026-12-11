@@ -26,6 +26,8 @@ export interface SubscriptionUnit {
   slot: number;
   trusted: boolean;
   dnr: Rule[];
+  /** map[i] lists the filters of dnr[i] (the logger's tier 1 and 2, section 9). */
+  map: string[];
   /** Cosmetic data per key, as a delta from nothing (section 19.3, `d`); generic filters under "*". */
   cs: Record<string, Delta>;
   scriptlets: ScriptletFilter[];
@@ -35,7 +37,7 @@ export interface SubscriptionUnit {
   dropped: Record<string, number>;
 }
 
-const FORMAT = 1;
+const FORMAT = 2;
 
 /** The `d` records of a list compiled on its own: its specific filters per host, its generic ones under "*". */
 export function subscriptionCosmetic(content: { hide: Parameters<typeof cosmeticDelta>[1]['hide']; cosmeticOff?: { kind: string; hosts: string[] }[] }): Record<string, Delta> {
@@ -81,6 +83,7 @@ async function compileOne(sub: Subscription, texts: Record<string, string>, left
     slot: sub.slot,
     trusted: sub.trusted,
     dnr: result.dnr,
+    map: result.map,
     cs: subscriptionCosmetic(result.content),
     scriptlets: result.content.scriptlets,
     strict: strictHosts(result.dnr),

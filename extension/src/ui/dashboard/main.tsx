@@ -9,11 +9,12 @@ import { desiredRulesets } from '../../sw/desired.ts';
 import { num, t } from '../i18n.ts';
 import { MyFilters } from './filters.tsx';
 import { FirewallTab } from './firewall.tsx';
+import { ToolsTab } from './tools.tsx';
 import { Welcome } from './welcome.tsx';
 import { ListUpdates, needsAttention } from './updates.tsx';
 import { Subscriptions } from './subscriptions.tsx';
 
-type Tab = 'welcome' | 'lists' | 'filters' | 'firewall' | 'sites' | 'about';
+type Tab = 'welcome' | 'lists' | 'filters' | 'firewall' | 'sites' | 'tools' | 'about';
 
 function useStorageVersion(): number {
   const [v, setV] = useState(0);
@@ -293,8 +294,9 @@ function BlockadeBanner({ version }: { version: number }) {
 }
 
 function Dashboard() {
-  const initial = (location.hash.slice(1) as Tab) || 'lists';
-  const [tab, setTab] = useState<Tab>(['welcome', 'lists', 'filters', 'firewall', 'sites', 'about'].includes(initial) ? initial : 'lists');
+  // #tools?url=… opens the URL tester with a request from the logger.
+  const initial = (location.hash.slice(1).split('?')[0] as Tab) || 'lists';
+  const [tab, setTab] = useState<Tab>(['welcome', 'lists', 'filters', 'firewall', 'sites', 'tools', 'about'].includes(initial) ? initial : 'lists');
   const [index, setIndex] = useState<RulesetIndex>({ rulesets: [] });
   const [status, setStatus] = useState<ReconcilerStatus | undefined>();
   const [attention, setAttention] = useState(false);
@@ -306,7 +308,7 @@ function Dashboard() {
   useEffect(() => void loadRulesetIndex().then(setIndex), []);
   useEffect(() => void getStatus().then(setStatus), [version]);
   useEffect(() => {
-    location.hash = tab;
+    if (location.hash.slice(1).split('?')[0] !== tab) location.hash = tab;
   }, [tab]);
 
   const tabs: [Tab, string][] = [
@@ -314,6 +316,7 @@ function Dashboard() {
     ['filters', t('tabFilters')],
     ['firewall', t('tabFirewall')],
     ['sites', t('tabSites')],
+    ['tools', t('tabTools')],
     ['about', t('tabAbout')],
   ];
   return (
@@ -335,6 +338,7 @@ function Dashboard() {
       {tab === 'filters' && <MyFilters version={version} />}
       {tab === 'firewall' && <FirewallTab version={version} />}
       {tab === 'sites' && <SitesTab version={version} />}
+      {tab === 'tools' && <ToolsTab version={version} />}
       {tab === 'about' && <About index={index} />}
     </div>
   );

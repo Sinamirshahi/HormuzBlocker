@@ -32,6 +32,11 @@ export interface Settings {
   strictBlocking?: boolean;
   /** Hosts the user asked not to be warned about again. */
   strictExempt?: string[];
+  /**
+   * The traffic journal (section 9): off (default), recorded while the logger
+   * is open, or always, by the worker's background observer (section 12).
+   */
+  journal?: 'off' | 'logger' | 'always';
 }
 
 /** The user's own filters, in uBO's syntax (DESIGN.md section 19.2). */
@@ -162,6 +167,8 @@ export interface ReconcilerStatus {
   /** Registered hz-* content scripts (cosmetic filtering, scriptlets). */
   contentScripts?: number;
   desiredHash: string;
+  /** build.json of the build that wrote this status (the logger's Analyzer cache key, section 9). */
+  build?: string;
 }
 
 export type Sites = Record<string, SiteSettings>;

@@ -8,7 +8,7 @@
 
 import { DYNAMIC } from '../../shared/ids.ts';
 import { DYNAMIC_RESERVATIONS } from '../../shared/budgets.ts';
-import { parseType, type FwRule, type Kind, type Party } from './model.ts';
+import { formatRule, parseType, type FwRule, type Kind, type Party } from './model.ts';
 import { site } from './reference.ts';
 
 type Rule = chrome.declarativeNetRequest.Rule;
@@ -140,22 +140,25 @@ function toRule(p: Piece, id: number): Rule {
 export const INLINE_SCRIPT_CSP = "script-src 'unsafe-eval' * blob: data:";
 
 /** inline-script block rules: a CSP on documents, minus more specific inline-script noop or allow. */
-function inlineRules(rules: readonly FwRule[]): Omit<Rule, 'id'>[] {
+function inlineRules(rules: readonly FwRule[]): (Omit<Rule, 'id'> & { src: string })[] {
   const inline = rules.filter((r) => r.type === 'inline-script');
-  const out: Omit<Rule, 'id'>[] = [];
+  const out: (Omit<Rule, 'id'> & { src: string })[] = [];
   for (const r of inline.filter((x) => x.action === 'block')) {
     const carve = inline.filter((x) => x.action !== 'block' && x.scope !== r.scope && under(x.scope, r.scope)).map((x) => x.scope);
     const action = { type: 'modifyHeaders' as chrome.declarativeNetRequest.RuleActionType, responseHeaders: [{ header: 'content-security-policy', operation: 'append' as chrome.declarativeNetRequest.HeaderOperation, value: INLINE_SCRIPT_CSP }] };
     const priority = priorityOf(r);
+    const src = formatRule(r);
     out.push({
       priority,
       action,
       condition: { resourceTypes: ['main_frame' as RT], ...(r.scope !== '*' ? { requestDomains: [r.scope] } : {}), ...(carve.length ? { excludedRequestDomains: carve } : {}) },
+      src,
     });
     out.push({
       priority,
       action,
       condition: { resourceTypes: ['sub_frame' as RT], ...(r.scope !== '*' ? { topDomains: [r.scope] } : {}), ...(carve.length ? { excludedTopDomains: carve } : {}) },
+      src,
     });
   }
   return out;
@@ -169,20 +172,40 @@ export class FirewallOverBudget extends Error {
 
 /** The DNR rules for an effective rule set, ids from 10,000, in a deterministic order. */
 export function compileFirewall(rules: readonly FwRule[]): Rule[] {
+  return compileFirewallWithSources(rules).rules;
+}
+
+/**
+ * The same, with the firewall rules (as text) each DNR rule came from, for the
+ * logger (section 9): `sources[i]` belongs to `rules[i]`.
+ */
+export function compileFirewallWithSources(rules: readonly FwRule[]): { rules: Rule[]; sources: string[][] } {
   const ok = rules.filter((r) => parseType(r.type));
   const plain = ok.filter((r) => r.type !== 'inline-script');
   const noops = plain.filter((r) => r.action === 'noop').map((r) => ({ region: regionOf(r), priority: priorityOf(r) }));
-  const pieces: Piece[] = [];
+  const all: (Omit<Rule, 'id'> & { src: string })[] = [];
   for (const r of plain) {
     if (r.action === 'noop') continue;
     const priority = priorityOf(r);
     let ps: Piece[] = [{ ...regionOf(r), priority, action: r.action }];
     for (const n of noops) if (n.priority > priority) ps = ps.flatMap((p) => subtract(p, n.region));
-    pieces.push(...ps);
+    const src = formatRule(r);
+    for (const p of ps) all.push({ ...toRule(p, 0), src });
   }
-  const all: Omit<Rule, 'id'>[] = [...pieces.map((p) => toRule(p, 0)), ...inlineRules(ok)];
+  all.push(...inlineRules(ok));
   const key = (r: Omit<Rule, 'id'>) => JSON.stringify([r.priority, r.action, r.condition]);
-  const unique = [...new Map(all.map((r) => [key(r), r])).values()].sort((a, b) => key(a).localeCompare(key(b)));
+  const merged = new Map<string, { rule: Omit<Rule, 'id'>; sources: string[] }>();
+  for (const { src, ...rule } of all) {
+    const k = key(rule);
+    const m = merged.get(k);
+    if (m) {
+      if (!m.sources.includes(src)) m.sources.push(src);
+    } else merged.set(k, { rule, sources: [src] });
+  }
+  const unique = [...merged.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, v]) => v);
   if (unique.length > DYNAMIC_RESERVATIONS.FIREWALL) throw new FirewallOverBudget(unique.length);
-  return unique.map((r, i) => ({ ...r, id: DYNAMIC.FIREWALL.min + i }) as Rule);
+  return {
+    rules: unique.map((u, i) => ({ ...u.rule, id: DYNAMIC.FIREWALL.min + i }) as Rule),
+    sources: unique.map((u) => u.sources),
+  };
 }

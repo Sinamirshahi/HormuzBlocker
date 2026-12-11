@@ -262,6 +262,198 @@ pub fn validate_filter(line: &str, options: &str) -> Result<String, JsError> {
     validate_json(line, options).map_err(|e| JsError::new(&e))
 }
 
+// ---------------------------------------------------------------------------
+// The URL tester's DNR check (DESIGN.md section 9): which of the given rules
+// would apply to one request, by hormuz-dnr's reference matcher.
+
+use hormuz_dnr::{ActionType, Matcher, Outcome, Request as DnrRequest, ResourceType, Rule as DnrRule};
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct JsDnrRequest {
+    url: String,
+    #[serde(default)]
+    initiator: Option<String>,
+    #[serde(default)]
+    top_url: Option<String>,
+    #[serde(rename = "type")]
+    kind: String,
+    #[serde(default)]
+    method: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct DnrTestOutput {
+    /// blocked, redirected, upgraded, allowed (by a rule) or none (no rule decided).
+    outcome: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    deciding: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    target: Option<String>,
+    /// Transform rules that rewrote the URL first.
+    rewritten_by: Vec<u32>,
+    /// Every rule whose condition matches the request.
+    matching: Vec<u32>,
+    /// modifyHeaders rules that would apply.
+    headers: Vec<u32>,
+    /// Rules that could not be read (unknown fields or values).
+    skipped: usize,
+}
+
+/// The longest literal run of a urlFilter, as the matcher computes it.
+fn url_literal(rule: &DnrRule) -> Option<(String, bool)> {
+    let f = rule.condition.url_filter.as_ref()?;
+    let cs = rule.condition.is_url_filter_case_sensitive.unwrap_or(false);
+    let lit = f.split(['*', '^', '|']).max_by_key(|s| s.len())?;
+    (!lit.is_empty()).then(|| (if cs { lit.to_string() } else { lit.to_ascii_lowercase() }, cs))
+}
+
+/// A cheap test that never rejects a rule that could match `url`: its literal
+/// and its requestDomains. Keeps the matcher from compiling a regex for every
+/// rule of a large ruleset.
+fn could_match(rule: &DnrRule, url: &str, lower: &str) -> bool {
+    if let Some((lit, cs)) = url_literal(rule) {
+        let hay = if cs { url } else { lower };
+        if !hay.contains(lit.as_str()) {
+            return false;
+        }
+    }
+    if let Some(d) = &rule.condition.request_domains {
+        if !hormuz_dnr::matcher::domain_in(&hormuz_dnr::matcher::host_of(url), d) {
+            return false;
+        }
+    }
+    true
+}
+
+/// Native core of `dnrTest`, also used by `cargo test`.
+pub fn dnr_test_json(rules_json: &str, request_json: &str) -> Result<String, String> {
+    let req: JsDnrRequest = serde_json::from_str(request_json).map_err(|e| format!("request: {e}"))?;
+    let kind = ResourceType::parse(&req.kind).ok_or_else(|| format!("request: unknown type {}", req.kind))?;
+    let values: Vec<serde_json::Value> = serde_json::from_str(rules_json).map_err(|e| format!("rules: {e}"))?;
+    let lower = req.url.to_ascii_lowercase();
+    let doc = req.top_url.as_deref().or(req.initiator.as_deref());
+    let doc_lower = doc.map(|d| d.to_ascii_lowercase());
+    let mut skipped = 0;
+    let mut rules = Vec::new();
+    for v in values {
+        let Ok(rule) = serde_json::from_value::<DnrRule>(v) else {
+            skipped += 1;
+            continue;
+        };
+        let keep = could_match(&rule, &req.url, &lower)
+            || (rule.action.kind == ActionType::AllowAllRequests && doc.zip(doc_lower.as_deref()).is_some_and(|(d, dl)| could_match(&rule, d, dl)));
+        if keep {
+            rules.push(rule);
+        }
+    }
+    let method = req.method.as_deref().unwrap_or("get").to_ascii_lowercase();
+    let matcher = Matcher::new(rules);
+    let request = DnrRequest { url: &req.url, initiator: req.initiator.as_deref(), top_url: req.top_url.as_deref(), resource_type: kind, method: &method };
+    let mut matching: Vec<u32> = matcher.matching(&request).iter().map(|r| r.id).collect();
+    matching.sort_unstable();
+    let mut headers: Vec<u32> = matcher.header_rules(&request).iter().map(|r| r.id).collect();
+    headers.sort_unstable();
+    let mut out = DnrTestOutput { outcome: "none", deciding: None, target: None, rewritten_by: Vec::new(), matching, headers, skipped };
+    let mut outcome = matcher.evaluate(&request);
+    if let Outcome::Rewritten { rule_ids, url, then } = outcome {
+        out.rewritten_by = rule_ids;
+        out.target = Some(url);
+        outcome = *then;
+    }
+    match outcome {
+        Outcome::Allowed(None) => {}
+        Outcome::Allowed(Some(id)) => {
+            // A redirect the matcher cannot follow (regexSubstitution) is still a redirect.
+            let redirect = matcher.rule(id).is_some_and(|r| r.action.kind == ActionType::Redirect && r.action.redirect.as_ref().is_some_and(|x| x.regex_substitution.is_some()));
+            out.outcome = if redirect { "redirected" } else { "allowed" };
+            out.deciding = Some(id);
+        }
+        Outcome::Blocked(id) => {
+            out.outcome = "blocked";
+            out.deciding = Some(id);
+        }
+        Outcome::Upgraded(id) => {
+            out.outcome = "upgraded";
+            out.deciding = Some(id);
+        }
+        Outcome::Redirected { rule_id, target } => {
+            out.outcome = "redirected";
+            out.deciding = Some(rule_id);
+            out.target = Some(target);
+        }
+        Outcome::Rewritten { .. } => unreachable!("evaluate does not nest rewrites"),
+    }
+    if out.outcome == "none" && !out.rewritten_by.is_empty() {
+        out.outcome = "rewritten";
+    }
+    serde_json::to_string(&out).map_err(|e| e.to_string())
+}
+
+/// The URL tester's DNR check. `rules` is a JSON array of rules with unique
+/// ids; `request` is `{ url, initiator?, topUrl?, type, method? }`. Returns
+/// `{ outcome, deciding?, target?, rewrittenBy, matching, headers, skipped }`.
+#[wasm_bindgen(js_name = dnrTest)]
+pub fn dnr_test(rules: &str, request: &str) -> Result<String, JsError> {
+    dnr_test_json(rules, request).map_err(|e| JsError::new(&e))
+}
+
+#[cfg(test)]
+mod dnr_test_tests {
+    use super::*;
+
+    fn run(rules: &str, req: &str) -> serde_json::Value {
+        serde_json::from_str(&dnr_test_json(rules, req).unwrap()).unwrap()
+    }
+
+    const RULES: &str = r#"[
+        {"id":1,"priority":10,"action":{"type":"block"},"condition":{"urlFilter":"||ads.example^","resourceTypes":["image","script"]}},
+        {"id":2,"priority":20,"action":{"type":"allow"},"condition":{"urlFilter":"||ads.example/ok/","resourceTypes":["image"]}},
+        {"id":3,"priority":10,"action":{"type":"block"},"condition":{"requestDomains":["other.example"]}},
+        {"id":4,"priority":30,"action":{"type":"allowAllRequests"},"condition":{"requestDomains":["trusted.example"],"resourceTypes":["main_frame"]}},
+        {"id":5,"priority":10,"action":{"type":"block"},"condition":{"urlFilter":"zzz-never","resourceTypes":["image"],"futureField":1},"unknown":true},
+        {"id":6,"action":{"type":"block"}}
+    ]"#;
+
+    #[test]
+    fn blocks_and_names_the_rule() {
+        let v = run(RULES, r#"{"url":"https://ads.example/a.gif","initiator":"https://site.example","type":"image"}"#);
+        assert_eq!(v["outcome"], "blocked");
+        assert_eq!(v["deciding"], 1);
+        assert_eq!(v["matching"], serde_json::json!([1]));
+    }
+
+    #[test]
+    fn exception_wins_and_both_are_listed() {
+        let v = run(RULES, r#"{"url":"https://ads.example/ok/a.gif","initiator":"https://site.example","type":"image"}"#);
+        assert_eq!(v["outcome"], "allowed");
+        assert_eq!(v["deciding"], 2);
+        assert_eq!(v["matching"], serde_json::json!([1, 2]));
+    }
+
+    #[test]
+    fn allow_all_requests_of_the_page_is_kept_by_the_prefilter() {
+        let v = run(RULES, r#"{"url":"https://ads.example/a.gif","initiator":"https://trusted.example","type":"image"}"#);
+        assert_eq!(v["outcome"], "allowed");
+        assert_eq!(v["deciding"], 4);
+    }
+
+    #[test]
+    fn no_rule_and_unreadable_rules() {
+        let v = run(RULES, r#"{"url":"https://clean.example/","initiator":"https://site.example","type":"script"}"#);
+        assert_eq!(v["outcome"], "none");
+        assert!(v.get("deciding").is_none());
+        // Rule 6 has no priority and no condition; unknown fields are ignored.
+        assert_eq!(v["skipped"], 1);
+    }
+
+    #[test]
+    fn bad_type_is_an_error() {
+        assert!(dnr_test_json("[]", r#"{"url":"https://a.example/","type":"nonsense"}"#).is_err());
+    }
+}
+
 #[cfg(test)]
 mod compile_tests {
     use super::*;

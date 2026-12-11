@@ -21,7 +21,7 @@ A Manifest V3 ad and content blocker for Chromium-based browsers. Rust filter co
 
 - Storage is the source of truth. UI code writes configuration to storage; only the reconciler (`extension/src/sw/reconciler.ts`) changes DNR rules and content-script registrations.
 - `extension/src/sw/index.ts` registers every event listener synchronously at the top level and holds no logic (a unit test enforces it).
-- The service worker keeps no state in module variables and does no per-request work. WASM is loaded there only for compile jobs.
+- The service worker keeps no state in module variables and does no per-request work (the one exception is the opt-in background observer, DESIGN.md section 12, rule 3). WASM is loaded there only for compile jobs.
 - Rule priorities, rule id ranges and budgets are defined once, in `extension/src/shared/priorities.ts`, `ids.ts` and `budgets.ts`.
 - The compiler never broadens a filter. What it cannot express exactly, it drops and reports with a reason.
 - Compiler output is deterministic.
@@ -79,6 +79,7 @@ Environment variables are shown in bash syntax (PowerShell: `$env:NAME='value'; 
 | Unit tests (vitest, `extension/test/unit/`) | `npm run test:unit` |
 | End-to-end tests (builds first) | `npm run test:e2e` |
 | One spec, headed | `HZ_HEADED=1 npx playwright test m3/scriptlets` |
+| The timing tests alone (project `timing`, which otherwise runs after all others) | `npx playwright test --project=timing --no-deps` |
 | Cross-browser check (installed Chrome, Edge, Brave, …); add `HZ_EXT_DIR=dist` for the production build | `HZ_CROSS_BROWSER=1 npx playwright test cross-browser --workers=1` |
 | Analyzer benchmark | `node scripts/m0/bench-analyzer.mjs easylist` |
 | Browser facts behind the page tools (throwaway extension; results in `docs/VERIFIED.md`, "Page tools") | `node scripts/m4/platform-probe.mjs` |
@@ -119,6 +120,8 @@ After M4d (2026-12-11): `npm test` passes (74 unit tests and the Rust tests), `n
 
 After M5 (2026-12-11): `npm test` passes (78 unit tests and the Rust tests), `npm run test:e2e` 116 passed, 7 skipped.
 
+After M6 (2026-12-11): `npm test` passes (92 unit tests and the Rust tests), `npm run test:e2e` 123 passed, 7 skipped (the timing test runs last, alone, in the Playwright project `timing`).
+
 The move to Linux:
 - The vendored uBO files arrived with Windows line endings (CRLF), from a Windows git checkout. They were re-vendored at the same commit (`npm run vendor-ubo -- --commit 81f8231aa46a9147121b190c364fb644831f1c19`). The content is unchanged and no file has CRLF line endings now.
 - The cross-browser check on Linux matches Windows (`docs/VERIFIED.md`, "Linux re-check").
@@ -137,7 +140,8 @@ Next, in the build order of `docs/ROADMAP.md` (changed 2026-12-11 at the owner's
 6. ~~**M4c, Reveal**~~ done 2026-12-11: the popup's "Show hidden", with "Keep showing" and "Delete this rule".
 7. ~~**M4d**~~ done 2026-12-11: subscribed lists, the budget planner, scriptlets from the user's filters and subscriptions as user scripts.
 8. ~~**M5**~~ done 2026-12-11: the per-site firewall (popup matrix, Firewall tab, uBO rules import, expiring rules).
-9. **M6** to **M8**.
+9. ~~**M6**~~ done 2026-12-11: the logger with three attribution tiers, the Analyzer and its cache, the URL tester, the traffic journal with the background observer, "Try this list".
+10. **M7** and **M8**.
 
 Open with the owner:
 - **First commit:** the git repository has none yet. Ask before committing.
